@@ -36,12 +36,23 @@
             <div class="levels-grid" id="levels-container">
                 <!-- Dinamik darajalar JS orqali boshqariladi -->
                 <button class="level-card active-level" data-level="A1">A1</button>
-                <button class="level-card locked" data-level="A2">A2 <span>🔒</span></button>
-                <button class="level-card locked" data-level="B1">B1 <span>🔒</span></button>
-                <button class="level-card locked" data-level="B2">B2 <span>🔒</span></button>
+                <button class="level-card" data-level="A2">A2</button>
+                <button class="level-card" data-level="B1">B1</button>
+                <button class="level-card" data-level="B2">B2</button>
                 <button class="level-card locked" data-level="C1">C1 <span>🔒</span></button>
                 <button class="level-card locked" data-level="C2">C2 <span>🔒</span></button>
                 <button class="level-card locked" data-level="IELTS">IELTS <span>🔒</span></button>
+            </div>
+
+            <div class="words-header-info">
+                <h3 class="section-title" id="words-level-title" style="margin-bottom:0;">A1 — Boshlang'ich So'zlar</h3>
+                <span class="words-count-badge" id="words-count">Yuklanmoqda...</span>
+            </div>
+
+            <input type="text" id="word-search" class="word-search-input" placeholder="So'z yoki tarjimasini qidirish...">
+
+            <div class="words-container" id="words-list">
+                <!-- So'zlar JS orqali joylanadi -->
             </div>
         </section>
 

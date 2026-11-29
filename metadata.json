@@ -1,0 +1,8 @@
+{
+  "name": "LinguaGoWords",
+  "description": "LinguaGoWords platform — til o'rganish va so'z boyligini oshirish interaktiv Telegram WebApp platformasi.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
