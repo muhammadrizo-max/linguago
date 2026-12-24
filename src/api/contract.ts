@@ -1,0 +1,235 @@
+import type {
+  AddWordToSetInput,
+  AppLanguage,
+  AuthResponse,
+  CheckoutResponse,
+  CreateTeacherTestInput,
+  CreateWordSetInput,
+  IeltsItem,
+  IeltsSection,
+  Level,
+  MentorMessageResponse,
+  Paginated,
+  PremiumPlan,
+  PremiumStatus,
+  ReferralStats,
+  Reminder,
+  Stats,
+  StudentProgress,
+  StudentSummary,
+  TeacherDashboard,
+  TeacherSettings,
+  TeacherTest,
+  TestAnswerInput,
+  TestAttemptSummary,
+  TestResult,
+  TestSession,
+  User,
+  WeeklyStatPoint,
+  Word,
+  WordSet,
+  WordState,
+} from '../types';
+
+/**
+ * Single source of truth for all LinguaGo backend API endpoints and types.
+ * Backend team can implement FastAPI routes directly against this contract.
+ * Base URL comes from VITE_API_BASE_URL.
+ * Every endpoint except /auth/* requires `Authorization: Bearer <access_token>`.
+ * Error payload shape: `{ error: { code: string, message: string } }`.
+ */
+export const API_ENDPOINTS = {
+  // Auth
+  AUTH_TELEGRAM: '/auth/telegram',
+  AUTH_DEV: '/auth/dev',
+
+  // Profile
+  ME: '/me',
+  ME_LANGUAGE: '/me/language',
+
+  // Words & Levels
+  LEVELS: '/levels',
+  WORDS: '/words',
+  ME_WORDS: '/me/words',
+  ME_WORD_STATE: (wordId: string) => `/me/words/${encodeURIComponent(wordId)}/state`,
+
+  // Tests
+  TESTS: '/tests',
+  TEST_SUBMIT: (testId: string) => `/tests/${encodeURIComponent(testId)}/submit`,
+
+  // Status
+  ME_STATS: '/me/stats',
+  ME_STATS_WEEKLY: '/me/stats/weekly',
+
+  // IELTS
+  IELTS_SECTIONS: '/ielts/sections',
+  IELTS_SECTION_ITEMS: (sectionId: string) =>
+    `/ielts/sections/${encodeURIComponent(sectionId)}/items`,
+
+  // AI Mentor
+  AI_MENTOR_MESSAGES: '/ai/mentor/messages',
+
+  // Reminders
+  ME_REMINDERS: '/me/reminders',
+
+  // Premium
+  PREMIUM_PLANS: '/premium/plans',
+  PREMIUM_CHECKOUT: '/premium/checkout',
+  ME_PREMIUM: '/me/premium',
+
+  // Teacher (role === "teacher")
+  TEACHER_DASHBOARD: '/teacher/dashboard',
+  TEACHER_WORD_SETS: '/teacher/word-sets',
+  TEACHER_WORD_SET: (id: string) => `/teacher/word-sets/${encodeURIComponent(id)}`,
+  TEACHER_WORD_SET_WORDS: (id: string) => `/teacher/word-sets/${encodeURIComponent(id)}/words`,
+  TEACHER_WORD_SET_WORD: (id: string, wordId: string) =>
+    `/teacher/word-sets/${encodeURIComponent(id)}/words/${encodeURIComponent(wordId)}`,
+  TEACHER_STUDENTS: '/teacher/students',
+  TEACHER_STUDENT_PROGRESS: (id: string | number) =>
+    `/teacher/students/${encodeURIComponent(String(id))}/progress`,
+  TEACHER_REFERRAL: '/teacher/referral',
+  TEACHER_TESTS: '/teacher/tests',
+  TEACHER_TEST: (id: string) => `/teacher/tests/${encodeURIComponent(id)}`,
+  TEACHER_TEST_PUBLISH: (id: string) => `/teacher/tests/${encodeURIComponent(id)}/publish`,
+  TEACHER_TEST_RESULTS: (id: string) => `/teacher/tests/${encodeURIComponent(id)}/results`,
+  TEACHER_SETTINGS: '/teacher/settings',
+} as const;
+
+export interface ApiContract {
+  'POST /auth/telegram': {
+    body: { init_data: string };
+    response: AuthResponse;
+  };
+  'POST /auth/dev': {
+    body: { telegram_id: number };
+    response: AuthResponse;
+  };
+  'GET /me': {
+    response: User;
+  };
+  'PUT /me/language': {
+    body: { language: AppLanguage };
+    response: User;
+  };
+  'GET /levels': {
+    response: Level[];
+  };
+  'GET /words': {
+    query: { level?: string; q?: string; page?: number; limit?: number };
+    response: Paginated<Word>;
+  };
+  'PUT /me/words/:wordId/state': {
+    body: { learned?: boolean; saved?: boolean };
+    response: WordState;
+  };
+  'GET /me/words': {
+    query: { state: 'saved' | 'learned'; page?: number };
+    response: Paginated<Word>;
+  };
+  'POST /tests': {
+    body: { level: string; questions_count: number };
+    response: TestSession;
+  };
+  'POST /tests/:testId/submit': {
+    body: { answers: TestAnswerInput[] };
+    response: TestResult;
+  };
+  'GET /me/stats': {
+    response: Stats;
+  };
+  'GET /me/stats/weekly': {
+    response: WeeklyStatPoint[];
+  };
+  'GET /ielts/sections': {
+    response: IeltsSection[];
+  };
+  'GET /ielts/sections/:sectionId/items': {
+    query: { page?: number };
+    response: Paginated<IeltsItem>;
+  };
+  'POST /ai/mentor/messages': {
+    body: { conversation_id?: string; message: string };
+    response: MentorMessageResponse;
+  };
+  'GET /me/reminders': {
+    response: Reminder;
+  };
+  'PUT /me/reminders': {
+    body: Reminder;
+    response: Reminder;
+  };
+  'GET /premium/plans': {
+    response: PremiumPlan[];
+  };
+  'POST /premium/checkout': {
+    body: { plan_id: string };
+    response: CheckoutResponse;
+  };
+  'GET /me/premium': {
+    response: PremiumStatus;
+  };
+  'GET /teacher/dashboard': {
+    response: TeacherDashboard;
+  };
+  'GET /teacher/word-sets': {
+    query: { page?: number };
+    response: Paginated<WordSet>;
+  };
+  'POST /teacher/word-sets': {
+    body: CreateWordSetInput;
+    response: WordSet;
+  };
+  'PUT /teacher/word-sets/:id': {
+    body: Partial<CreateWordSetInput>;
+    response: WordSet;
+  };
+  'DELETE /teacher/word-sets/:id': {
+    response: void;
+  };
+  'POST /teacher/word-sets/:id/words': {
+    body: AddWordToSetInput;
+    response: Word;
+  };
+  'DELETE /teacher/word-sets/:id/words/:wordId': {
+    response: void;
+  };
+  'GET /teacher/students': {
+    query: { q?: string; page?: number };
+    response: Paginated<StudentSummary>;
+  };
+  'GET /teacher/students/:id/progress': {
+    response: StudentProgress;
+  };
+  'GET /teacher/referral': {
+    response: ReferralStats;
+  };
+  'GET /teacher/tests': {
+    query: { page?: number };
+    response: Paginated<TeacherTest>;
+  };
+  'POST /teacher/tests': {
+    body: CreateTeacherTestInput;
+    response: TeacherTest;
+  };
+  'PUT /teacher/tests/:id': {
+    body: Partial<CreateTeacherTestInput>;
+    response: TeacherTest;
+  };
+  'DELETE /teacher/tests/:id': {
+    response: void;
+  };
+  'POST /teacher/tests/:id/publish': {
+    response: TeacherTest;
+  };
+  'GET /teacher/tests/:id/results': {
+    query: { page?: number };
+    response: Paginated<TestAttemptSummary>;
+  };
+  'GET /teacher/settings': {
+    response: TeacherSettings;
+  };
+  'PUT /teacher/settings': {
+    body: Partial<TeacherSettings>;
+    response: TeacherSettings;
+  };
+}

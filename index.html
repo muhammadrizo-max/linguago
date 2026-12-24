@@ -1,219 +1,31 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LinguaGoWords Platform</title>
-    <link rel="stylesheet" href="style.css">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>LinguaGo — English Learning Mini App</title>
+    <meta
+      name="description"
+      content="LinguaGo Telegram Mini App — CEFR A1–C2 va IELTS so'z boyligi, interaktiv testlar va o'qituvchi paneli."
+    />
+    <meta property="og:title" content="LinguaGo — English Learning Mini App" />
+    <meta
+      property="og:description"
+      content="CEFR A1–C2 va IELTS ingliz tili o'rganish platformasi Telegram ichida."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-</head>
-<body>
-
-    <!-- NOTIFICATION SYSTEM (TOAST) -->
-    <div id="toast-container" class="toast-container"></div>
-
-    <!-- APP HEADER -->
-    <header class="app-header">
-        <h1 class="brand-title">VisionCore Group</h1>
-        <span id="version-trigger" class="version-badge">web v1.3.0</span>
-    </header>
-
-    <!-- USER PROFILE BAR -->
-    <div class="user-info-bar">
-        <div class="avatar-fallback" id="user-avatar">?</div>
-        <div class="user-details">
-            <h3 id="user-name">Yuklanmoqda...</h3>
-            <p>ID: <span id="user-id">0000000000</span></p>
-        </div>
-    </div>
-
-    <!-- MAIN INTERACTIVE SPACE -->
-    <main class="main-content">
-        
-        <!-- SECTION 1: WORDS -->
-        <section id="sec-words" class="content-section active">
-            <h2 class="section-title">Darajani tanlang</h2>
-            <div class="levels-grid" id="levels-container">
-                <!-- Dinamik darajalar JS orqali boshqariladi -->
-                <button class="level-card active-level" data-level="A1">A1</button>
-                <button class="level-card" data-level="A2">A2</button>
-                <button class="level-card" data-level="B1">B1</button>
-                <button class="level-card" data-level="B2">B2</button>
-                <button class="level-card locked" data-level="C1">C1 <span>🔒</span></button>
-                <button class="level-card locked" data-level="C2">C2 <span>🔒</span></button>
-                <button class="level-card locked" data-level="IELTS">IELTS <span>🔒</span></button>
-            </div>
-
-            <div class="words-header-info">
-                <h3 class="section-title" id="words-level-title" style="margin-bottom:0;">A1 — Boshlang'ich So'zlar</h3>
-                <span class="words-count-badge" id="words-count">Yuklanmoqda...</span>
-            </div>
-
-            <input type="text" id="word-search" class="word-search-input" placeholder="So'z yoki tarjimasini qidirish...">
-
-            <div class="words-container" id="words-list">
-                <!-- So'zlar JS orqali joylanadi -->
-            </div>
-        </section>
-
-        <!-- SECTION 2: TESTS -->
-        <section id="sec-tests" class="content-section">
-            <h2 class="section-title">📝 Interaktiv Testlar</h2>
-            <div class="test-container" id="test-box">
-                <div class="test-question-card">
-                    <p class="question-meta">Daraja: A1 | Savol: <span id="current-q-num">1</span>/5</p>
-                    <h3 class="question-text" id="question-target">Yuklanmoqda...</h3>
-                </div>
-                <div class="options-grid" id="options-container">
-                    <!-- Variantlar JS ichidan tushadi -->
-                </div>
-                <div class="test-footer-actions">
-                    <button id="btn-next-question" class="action-btn" disabled>Keyingi savol ➡️</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 3: USER STATISTIKA -->
-        <section id="sec-statistika" class="content-section">
-            <h2 class="section-title">📊 Shaxsiy Statistika</h2>
-            
-            <div class="streak-banner">
-                <span class="streak-icon">🔥</span>
-                <div class="streak-text">
-                    <h4><span id="stat-streak">0</span> Kunlik Streak!</h4>
-                    <p>Botdagi faollik zanjiri</p>
-                </div>
-                <span class="target-icon">🎯</span>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <p class="stat-label">YODLANGAN SO'ZLAR</p>
-                    <h3 class="stat-value" id="stat-words">0</h3>
-                </div>
-                <div class="stat-box">
-                    <p class="stat-label">YECHILGAN TESTLAR</p>
-                    <h3 class="stat-value" id="stat-tests">0</h3>
-                </div>
-                <div class="stat-box">
-                    <p class="stat-label">TO'G'RILIK KO'RSATKICHI</p>
-                    <h3 class="stat-value" id="stat-accuracy">0%</h3>
-                </div>
-                <div class="stat-box">
-                    <p class="stat-label">GLOBAL REYTING</p>
-                    <h3 class="stat-value" id="stat-rating">#0</h3>
-                </div>
-            </div>
-
-            <div class="chart-wrapper">
-                <h4 class="chart-title">Haftalik faollik dinamikasi</h4>
-                <div class="mock-chart-line">
-                    <div class="chart-axis-y"><span>100</span><span>50</span><span>0</span></div>
-                    <div class="chart-visual-container">
-                        <div class="bar-item" style="--height: 40%"></div>
-                        <div class="bar-item" style="--height: 75%"></div>
-                        <div class="bar-item" style="--height: 20%"></div>
-                        <div class="bar-item" style="--height: 90%"></div>
-                        <div class="bar-item" style="--height: 55%"></div>
-                        <div class="bar-item" style="--height: 0%"></div>
-                        <div class="bar-item" style="--height: 10%"></div>
-                    </div>
-                    <div class="chart-days"><span>Du</span><span>Se</span><span>Ch</span><span>Pa</span><span>Ju</span><span>Sha</span><span>Ya</span></div>
-                </div>
-            </div>
-
-            <div class="chart-wrapper">
-                <h4 class="chart-title">Javoblar balansi</h4>
-                <div class="progress-balance-container">
-                    <div class="balance-bar">
-                        <div id="bar-correct-fill" class="fill correct" style="width: 50%;"></div>
-                        <div id="bar-wrong-fill" class="fill wrong" style="width: 50%;"></div>
-                    </div>
-                    <div class="pie-labels">
-                        <span class="legend-item"><span class="color-dot correct"></span> To'g'ri (<span id="txt-correct-count">0</span>)</span>
-                        <span class="legend-item"><span class="color-dot wrong"></span> Xato (<span id="txt-wrong-count">0</span>)</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 4: GLOBAL ADMIN DASHBOARD (MUKAMMAL) -->
-        <section id="sec-admin" class="content-section">
-            <div class="admin-header-row">
-                <h2 class="section-title admin-title">⚙️ VCG Global Admin Dashboard</h2>
-                <button class="close-admin-btn" id="btn-close-admin">Chiqish ❌</button>
-            </div>
-            
-            <!-- Tizimli Global Metrikalar -->
-            <div class="admin-main-grid">
-                <div class="admin-card text-center">
-                    <p class="admin-label">JAMI BOT FOYDALANUVCHILARI</p>
-                    <h3 class="admin-value" id="adm-total-users">0</h3>
-                </div>
-                <div class="admin-card text-center">
-                    <p class="admin-label">BUGUN AKTIV BO'LGANLAR</p>
-                    <h3 class="admin-value text-blue" id="adm-today-active">0</h3>
-                </div>
-                <div class="admin-card text-center">
-                    <p class="admin-label">JAMI LUFIYAT SO'ZLAR (DATABASE)</p>
-                    <h3 class="admin-value text-orange" id="adm-db-words">0</h3>
-                </div>
-                <div class="admin-card text-center">
-                    <p class="admin-label">FOYDALANUVCHILAR JAMI YODLAGAN SO'ZLAR</p>
-                    <h3 class="admin-value text-purple" id="adm-total-learned">0</h3>
-                </div>
-                <div class="admin-card text-center">
-                    <p class="admin-label">UMUMIY BAZADAGI TESTLAR SONI</p>
-                    <h3 class="admin-value" id="adm-total-tests-db">0</h3>
-                </div>
-                <div class="admin-card text-center">
-                    <p class="admin-label">PLATFORMA UMUMIY DAROMADI</p>
-                    <h3 class="admin-value text-green" id="adm-total-revenue">$0</h3>
-                </div>
-            </div>
-
-            <!-- Server va Ma'lumotlar Bazasi Holati statistikasi -->
-            <div class="chart-wrapper admin-meta-card">
-                <h4 class="chart-title text-orange">🔒 Ma'lumotlar Bazasi & Tizim Statistikasi</h4>
-                <table class="admin-table">
-                    <tr>
-                        <td>PostgreSQL Status:</td>
-                        <td class="text-green font-bold" id="adm-db-status">Connected ✅</td>
-                    </tr>
-                    <tr>
-                        <td>O'rtacha API Response Vaqti:</td>
-                        <td id="adm-api-speed">45 ms</td>
-                    </tr>
-                    <tr>
-                        <td>Bloklangan Foydalanuvchilar:</td>
-                        <td class="text-orange font-bold" id="adm-blocked-users">0 ta</td>
-                    </tr>
-                    <tr>
-                        <td>Premium Obunachilar:</td>
-                        <td class="text-blue font-bold" id="adm-premium-users">0 ta</td>
-                    </tr>
-                </table>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- FOOTER NAV BAR -->
-    <nav class="bottom-nav" id="app-bottom-nav">
-        <button class="nav-item active" data-target="sec-words">
-            <span class="nav-icon">📚</span>
-            <span class="nav-label">Words</span>
-        </button>
-        <button class="nav-item" data-target="sec-tests">
-            <span class="nav-icon">📝</span>
-            <span class="nav-label">Tests</span>
-        </button>
-        <button class="nav-item" data-target="sec-statistika">
-            <span class="nav-icon">📊</span>
-            <span class="nav-label">Statistika</span>
-        </button>
-    </nav>
-
-    <script src="app.js"></script>
-</body>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

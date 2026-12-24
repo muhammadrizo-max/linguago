@@ -1,0 +1,301 @@
+import { useMemo, useState } from 'react';
+import { Check, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Skeleton } from '../../components/ui/Skeleton';
+import {
+  useCreateTest,
+  useLevels,
+  useSubmitTest,
+} from '../../hooks/useLearnerData';
+import { useT } from '../../i18n';
+import { hapticImpact, hapticNotification } from '../../lib/telegram';
+import { useToastStore } from '../../store/toastStore';
+import type { TestAnswerInput, TestResult, TestSession } from '../../types';
+
+export interface StoredTestResultPayload {
+  session: TestSession;
+  result: TestResult;
+  answers: Record<string, string>;
+}
+
+export function TestsPage() {
+  const t = useT();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const pushToast = useToastStore((s) => s.push);
+
+  const levelsQuery = useLevels();
+  const levels = useMemo(() => levelsQuery.data ?? [], [levelsQuery.data]);
+
+  const [selectedLevel, setSelectedLevel] = useState<string>('');
+  const [questionCount, setQuestionCount] = useState<5 | 10>(5);
+
+  const [session, setSession] = useState<TestSession | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+
+  const createTest = useCreateTest();
+  const submitTest = useSubmitTest();
+
+  const resolvedLevel =
+    selectedLevel ||
+    levels.find((l) => !l.locked)?.code ||
+    levels[0]?.code ||
+    '';
+
+  const activeLevelObj = levels.find((l) => l.code === resolvedLevel);
+
+  const handleStartTest = async () => {
+    if (!resolvedLevel) return;
+    if (activeLevelObj?.locked) {
+      pushToast('info', t.tests.lockedLevelWarning);
+      navigate('/premium');
+      return;
+    }
+
+    try {
+      const created = await createTest.mutateAsync({
+        level: resolvedLevel,
+        questions_count: questionCount,
+      });
+      if (created.questions.length === 0) {
+        pushToast('info', t.tests.emptyQuestions);
+        return;
+      }
+      setSession(created);
+      setCurrentIndex(0);
+      setAnswers({});
+      setSelectedOptionId(null);
+      hapticImpact('medium');
+    } catch (error) {
+      hapticNotification('error');
+      pushToast('error', error instanceof Error ? error.message : t.errorGeneric);
+    }
+  };
+
+  const currentQuestion = session?.questions[currentIndex];
+  const isLastQuestion = session
+    ? currentIndex === session.questions.length - 1
+    : false;
+
+  const handleChooseOption = (optionId: string) => {
+    if (!currentQuestion) return;
+    setSelectedOptionId(optionId);
+    setAnswers((prev) => ({
+      ...prev,
+      [currentQuestion.id]: optionId,
+    }));
+    hapticImpact('light');
+  };
+
+  const handleNextOrSubmit = async () => {
+    if (!session || !currentQuestion || !selectedOptionId) return;
+
+    if (!isLastQuestion) {
+      setCurrentIndex((prev) => prev + 1);
+      const nextQ = session.questions[currentIndex + 1];
+      setSelectedOptionId(nextQ ? answers[nextQ.id] ?? null : null);
+      return;
+    }
+
+    const answerPayload: TestAnswerInput[] = session.questions.map((q) => ({
+      question_id: q.id,
+      option_id: answers[q.id] ?? '',
+    }));
+
+    try {
+      const result = await submitTest.mutateAsync({
+        testId: session.test_id,
+        answers: answerPayload,
+      });
+
+      const payload: StoredTestResultPayload = {
+        session,
+        result,
+        answers,
+      };
+      queryClient.setQueryData(['test-result', session.test_id], payload);
+
+      hapticNotification(result.percent >= 60 ? 'success' : 'warning');
+      navigate(`/tests/${encodeURIComponent(session.test_id)}/result`, {
+        state: payload,
+        replace: true,
+      });
+    } catch (error) {
+      hapticNotification('error');
+      pushToast('error', error instanceof Error ? error.message : t.errorGeneric);
+    }
+  };
+
+  if (session && currentQuestion) {
+    const progressPct = Math.round(
+      ((currentIndex + 1) / session.questions.length) * 100,
+    );
+
+    return (
+      <div className="max-w-xl mx-auto flex flex-col gap-4">
+        <div className="flex items-center justify-between text-xs text-tg-hint tabular-nums">
+          <span>
+            {session.level} · {t.tests.questionProgress} {currentIndex + 1}/
+            {session.questions.length}
+          </span>
+          <span>{progressPct}%</span>
+        </div>
+
+        <div className="h-1.5 w-full rounded-full bg-tg-surface overflow-hidden">
+          <div
+            className="h-full bg-[var(--tg-button)] transition-[width] duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        <Card className="p-5 flex flex-col gap-2">
+          <h2 className="text-2xl font-bold text-tg-text break-words">
+            {currentQuestion.word}
+          </h2>
+          {currentQuestion.transcription ? (
+            <p className="text-sm font-mono text-tg-hint">
+              {currentQuestion.transcription}
+            </p>
+          ) : null}
+        </Card>
+
+        <div className="flex flex-col gap-2.5">
+          {currentQuestion.options.map((opt, idx) => {
+            const selected = selectedOptionId === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleChooseOption(opt.id)}
+                className={`min-h-[52px] w-full rounded-2xl px-4 py-3 text-left text-sm font-medium border flex items-center justify-between gap-3 transition active:scale-[0.99] ${
+                  selected
+                    ? 'bg-accent-primary/15 border-accent-primary text-tg-text'
+                    : 'bg-tg-surface border-tg-border text-tg-text hover:brightness-110'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className="text-xs font-mono text-tg-hint shrink-0">
+                    {String.fromCharCode(65 + idx)}.
+                  </span>
+                  <span className="break-words">{opt.text}</span>
+                </span>
+                {selected ? (
+                  <Check className="w-4 h-4 text-accent-primary shrink-0" />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <Button
+          fullWidth
+          disabled={!selectedOptionId || submitTest.isPending}
+          onClick={() => void handleNextOrSubmit()}
+          className="mt-1"
+        >
+          {submitTest.isPending
+            ? t.loading
+            : isLastQuestion
+              ? t.tests.finishTest
+              : t.tests.nextQuestion}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4 max-w-2xl">
+      <PageHeader title={t.tests.title} subtitle={t.tests.subtitle} />
+
+      {levelsQuery.isLoading ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
+      ) : levelsQuery.isError ? (
+        <ErrorState
+          message={levelsQuery.error instanceof Error ? levelsQuery.error.message : undefined}
+          onRetry={() => void levelsQuery.refetch()}
+        />
+      ) : levels.length === 0 ? (
+        <EmptyState title={t.noData} />
+      ) : (
+        <Card className="p-5 flex flex-col gap-5">
+          <div className="flex flex-col gap-2.5">
+            <h2 className="text-sm font-semibold text-tg-text">
+              {t.tests.selectLevel}
+            </h2>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {levels.map((lvl) => {
+                const active = lvl.code === resolvedLevel;
+                return (
+                  <button
+                    key={lvl.code}
+                    type="button"
+                    onClick={() => {
+                      hapticImpact('light');
+                      setSelectedLevel(lvl.code);
+                    }}
+                    className={`min-h-[44px] rounded-xl text-sm font-semibold border inline-flex items-center justify-center gap-1.5 transition ${
+                      active
+                        ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
+                        : 'bg-tg-secondary text-tg-text border-tg-border hover:brightness-110'
+                    }`}
+                  >
+                    <span>{lvl.code}</span>
+                    {lvl.locked ? <Lock className="w-3.5 h-3.5 opacity-80" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <h2 className="text-sm font-semibold text-tg-text">
+              {t.tests.questionCount}
+            </h2>
+            <div className="grid grid-cols-2 gap-2.5">
+              {([5, 10] as const).map((count) => {
+                const active = questionCount === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => {
+                      hapticImpact('light');
+                      setQuestionCount(count);
+                    }}
+                    className={`min-h-[48px] rounded-xl text-sm font-semibold border tabular-nums transition ${
+                      active
+                        ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
+                        : 'bg-tg-secondary text-tg-text border-tg-border hover:brightness-110'
+                    }`}
+                  >
+                    {count} {t.tests.questionsUnit}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <Button
+            fullWidth
+            disabled={createTest.isPending}
+            onClick={() => void handleStartTest()}
+          >
+            {createTest.isPending ? t.loading : t.tests.startTest}
+          </Button>
+        </Card>
+      )}
+    </div>
+  );
+}

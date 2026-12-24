@@ -1,0 +1,108 @@
+import { useMemo, useState } from 'react';
+import { ChevronRight, Search, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { CardSkeletonList } from '../../components/ui/Skeleton';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useTeacherStudents } from '../../hooks/useTeacherData';
+import { useT } from '../../i18n';
+import type { StudentSummary } from '../../types';
+
+export function TeacherStudentsPage() {
+  const t = useT();
+  const [searchInput, setSearchInput] = useState('');
+  const debouncedQuery = useDebouncedValue(searchInput.trim(), 300);
+
+  const studentsQuery = useTeacherStudents(debouncedQuery);
+
+  const students = useMemo<StudentSummary[]>(() => {
+    if (!studentsQuery.data) return [];
+    return studentsQuery.data.pages.flatMap((page) => page.items);
+  }, [studentsQuery.data]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t.teacher.studentsTitle}
+        subtitle={t.teacher.studentsSubtitle}
+      />
+
+      <div className="relative max-w-md">
+        <Search className="w-4 h-4 text-tg-hint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="search"
+          value={searchInput}
+          maxLength={60}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder={t.teacher.studentsSearch}
+          aria-label={t.teacher.studentsSearch}
+          className="min-h-[44px] w-full rounded-xl bg-tg-surface border border-tg-border pl-10 pr-3.5 text-sm text-tg-text placeholder:text-tg-hint/70 focus:border-[var(--tg-button)] focus:outline-none"
+        />
+      </div>
+
+      {studentsQuery.isLoading ? (
+        <CardSkeletonList count={4} />
+      ) : studentsQuery.isError ? (
+        <ErrorState
+          message={
+            studentsQuery.error instanceof Error
+              ? studentsQuery.error.message
+              : undefined
+          }
+          onRetry={() => void studentsQuery.refetch()}
+        />
+      ) : students.length === 0 ? (
+        <EmptyState
+          icon={<Users className="w-6 h-6" />}
+          title={t.teacher.emptyStudents}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {students.map((student) => {
+              const name = [student.first_name, student.last_name]
+                .filter(Boolean)
+                .join(' ');
+              return (
+                <Link key={student.id} to={`/teacher/students/${student.id}`}>
+                  <Card className="h-full flex items-center justify-between gap-3 hover:brightness-110 transition">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-accent-primary/15 text-accent-primary flex items-center justify-center font-bold shrink-0">
+                        {(student.first_name.charAt(0) || 'S').toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-tg-text truncate">
+                          {name}
+                        </p>
+                        <p className="text-xs text-tg-hint tabular-nums truncate">
+                          {student.learned_words} {t.words.totalCount} ·{' '}
+                          {Math.round(student.accuracy)}% · {student.streak_days}d
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-tg-hint shrink-0" />
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+
+          {studentsQuery.hasNextPage ? (
+            <Button
+              variant="secondary"
+              fullWidth
+              disabled={studentsQuery.isFetchingNextPage}
+              onClick={() => void studentsQuery.fetchNextPage()}
+            >
+              {studentsQuery.isFetchingNextPage ? t.loading : t.loadMore}
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}

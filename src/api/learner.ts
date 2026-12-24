@@ -1,0 +1,161 @@
+import {
+  checkoutResponseSchema,
+  ieltsSectionsSchema,
+  levelsSchema,
+  mentorMessageResponseSchema,
+  paginatedIeltsItemsSchema,
+  paginatedWordsSchema,
+  premiumPlansSchema,
+  premiumStatusSchema,
+  reminderSchema,
+  statsSchema,
+  testResultSchema,
+  testSessionSchema,
+  weeklyStatsSchema,
+  wordStateSchema,
+} from '../schemas/api';
+import type {
+  CheckoutResponse,
+  IeltsItem,
+  IeltsSection,
+  Level,
+  MentorMessageResponse,
+  Paginated,
+  PremiumPlan,
+  PremiumStatus,
+  Reminder,
+  Stats,
+  TestAnswerInput,
+  TestResult,
+  TestSession,
+  WeeklyStatPoint,
+  Word,
+  WordState,
+} from '../types';
+import { apiRequest } from './client';
+import { API_ENDPOINTS } from './contract';
+
+export function fetchLevels(): Promise<Level[]> {
+  return apiRequest(API_ENDPOINTS.LEVELS, { schema: levelsSchema });
+}
+
+export function fetchWords(params: {
+  level: string;
+  q?: string;
+  page: number;
+  limit?: number;
+}): Promise<Paginated<Word>> {
+  return apiRequest(API_ENDPOINTS.WORDS, {
+    query: {
+      level: params.level,
+      q: params.q ?? '',
+      page: params.page,
+      limit: params.limit ?? 20,
+    },
+    schema: paginatedWordsSchema,
+  });
+}
+
+export function updateWordState(
+  wordId: string,
+  payload: { learned?: boolean; saved?: boolean },
+): Promise<WordState> {
+  return apiRequest(API_ENDPOINTS.ME_WORD_STATE(wordId), {
+    method: 'PUT',
+    body: payload,
+    schema: wordStateSchema,
+  });
+}
+
+export function fetchUserWords(params: {
+  state: 'saved' | 'learned';
+  page: number;
+}): Promise<Paginated<Word>> {
+  return apiRequest(API_ENDPOINTS.ME_WORDS, {
+    query: { state: params.state, page: params.page },
+    schema: paginatedWordsSchema,
+  });
+}
+
+export function createTestSession(params: {
+  level: string;
+  questions_count: number;
+}): Promise<TestSession> {
+  return apiRequest(API_ENDPOINTS.TESTS, {
+    method: 'POST',
+    body: params,
+    schema: testSessionSchema,
+  });
+}
+
+export function submitTestSession(
+  testId: string,
+  answers: TestAnswerInput[],
+): Promise<TestResult> {
+  return apiRequest(API_ENDPOINTS.TEST_SUBMIT(testId), {
+    method: 'POST',
+    body: { answers },
+    schema: testResultSchema,
+  });
+}
+
+export function fetchStats(): Promise<Stats> {
+  return apiRequest(API_ENDPOINTS.ME_STATS, { schema: statsSchema });
+}
+
+export function fetchWeeklyStats(): Promise<WeeklyStatPoint[]> {
+  return apiRequest(API_ENDPOINTS.ME_STATS_WEEKLY, { schema: weeklyStatsSchema });
+}
+
+export function fetchIeltsSections(): Promise<IeltsSection[]> {
+  return apiRequest(API_ENDPOINTS.IELTS_SECTIONS, { schema: ieltsSectionsSchema });
+}
+
+export function fetchIeltsSectionItems(
+  sectionId: string,
+  page: number,
+): Promise<Paginated<IeltsItem>> {
+  return apiRequest(API_ENDPOINTS.IELTS_SECTION_ITEMS(sectionId), {
+    query: { page },
+    schema: paginatedIeltsItemsSchema,
+  });
+}
+
+export function sendMentorMessage(payload: {
+  conversation_id?: string;
+  message: string;
+}): Promise<MentorMessageResponse> {
+  return apiRequest(API_ENDPOINTS.AI_MENTOR_MESSAGES, {
+    method: 'POST',
+    body: payload,
+    schema: mentorMessageResponseSchema,
+  });
+}
+
+export function fetchReminders(): Promise<Reminder> {
+  return apiRequest(API_ENDPOINTS.ME_REMINDERS, { schema: reminderSchema });
+}
+
+export function updateReminders(payload: Reminder): Promise<Reminder> {
+  return apiRequest(API_ENDPOINTS.ME_REMINDERS, {
+    method: 'PUT',
+    body: payload,
+    schema: reminderSchema,
+  });
+}
+
+export function fetchPremiumPlans(): Promise<PremiumPlan[]> {
+  return apiRequest(API_ENDPOINTS.PREMIUM_PLANS, { schema: premiumPlansSchema });
+}
+
+export function createPremiumCheckout(planId: string): Promise<CheckoutResponse> {
+  return apiRequest(API_ENDPOINTS.PREMIUM_CHECKOUT, {
+    method: 'POST',
+    body: { plan_id: planId },
+    schema: checkoutResponseSchema,
+  });
+}
+
+export function fetchPremiumStatus(): Promise<PremiumStatus> {
+  return apiRequest(API_ENDPOINTS.ME_PREMIUM, { schema: premiumStatusSchema });
+}

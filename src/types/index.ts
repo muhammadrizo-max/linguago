@@ -1,0 +1,262 @@
+export type UserRole = 'user' | 'teacher' | 'admin';
+export type AppLanguage = 'uz' | 'ru' | 'en';
+
+export interface User {
+  id: number;
+  telegram_id: number;
+  first_name: string;
+  last_name: string | null;
+  username: string | null;
+  role: UserRole;
+  language: AppLanguage;
+  is_premium: boolean;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: 'bearer';
+  user: User;
+}
+
+export interface ApiErrorPayload {
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page?: number;
+}
+
+export interface Level {
+  code: string;
+  name: string;
+  locked: boolean;
+  requires_premium: boolean;
+}
+
+export interface Word {
+  id: string;
+  word: string;
+  transcription: string;
+  part_of_speech: string;
+  translation_uz: string;
+  example: string;
+  example_translation_uz: string | null;
+  level: string;
+  learned?: boolean;
+  saved?: boolean;
+}
+
+export interface WordState {
+  word_id: string;
+  learned: boolean;
+  saved: boolean;
+}
+
+export interface TestOption {
+  id: string;
+  text: string;
+}
+
+export interface TestQuestion {
+  id: string;
+  word: string;
+  transcription: string;
+  options: TestOption[];
+}
+
+export interface TestSession {
+  test_id: string;
+  level: string;
+  questions: TestQuestion[];
+}
+
+export interface TestAnswerInput {
+  question_id: string;
+  option_id: string;
+}
+
+export interface TestResultDetail {
+  question_id: string;
+  is_correct: boolean;
+  correct_option_id: string;
+}
+
+export interface TestResult {
+  correct: number;
+  wrong: number;
+  percent: number;
+  details: TestResultDetail[];
+}
+
+export interface Stats {
+  streak_days: number;
+  learned_words: number;
+  tests_taken: number;
+  correct_answers: number;
+  wrong_answers: number;
+  accuracy: number;
+  global_rank: number | null;
+}
+
+export interface WeeklyStatPoint {
+  day: string;
+  correct: number;
+  wrong: number;
+}
+
+export interface IeltsSection {
+  id: string;
+  title: string;
+  description: string;
+  locked: boolean;
+}
+
+export interface IeltsItem {
+  id: string;
+  word: string;
+  translation_uz: string;
+  example: string;
+}
+
+export interface MentorMessageResponse {
+  conversation_id: string;
+  reply: string;
+}
+
+export interface Reminder {
+  enabled: boolean;
+  hour: number;
+  minute: number;
+  timezone: string;
+}
+
+export interface PremiumPlan {
+  id: string;
+  title: string;
+  price: string;
+  currency: string;
+  duration_days: number;
+}
+
+export interface CheckoutResponse {
+  payment_url: string;
+}
+
+export interface PremiumStatus {
+  active: boolean;
+  expires_at: string | null;
+}
+
+export interface TeacherDashboard {
+  students_total: number;
+  active_today: number;
+  tests_published: number;
+  avg_accuracy: number;
+}
+
+export interface WordSet {
+  id: string;
+  name: string;
+  level: string;
+  description: string | null;
+  words_count?: number;
+  created_at?: string;
+  words?: Word[];
+}
+
+export interface CreateWordSetInput {
+  name: string;
+  level: string;
+  description?: string;
+}
+
+export interface AddWordToSetInput {
+  word: string;
+  translation_uz: string;
+  example?: string;
+}
+
+export interface StudentSummary {
+  id: number;
+  telegram_id: number;
+  first_name: string;
+  last_name: string | null;
+  username: string | null;
+  learned_words: number;
+  accuracy: number;
+  streak_days: number;
+  last_active_at: string | null;
+}
+
+export interface RecentStudentTest {
+  test_id: string;
+  title: string;
+  level: string;
+  correct: number;
+  wrong: number;
+  percent: number;
+  completed_at: string;
+}
+
+export interface StudentProgress {
+  student: StudentSummary;
+  streak_days: number;
+  learned_words: number;
+  tests_taken: number;
+  accuracy: number;
+  recent_tests: RecentStudentTest[];
+}
+
+export interface ReferralStats {
+  link: string;
+  clicks: number;
+  joins: number;
+  conversions: number;
+}
+
+export interface DraftQuestion {
+  word: string;
+  options: [string, string, string, string];
+  correct_index: number;
+}
+
+export type TeacherTestStatus = 'draft' | 'published';
+
+export interface TeacherTest {
+  id: string;
+  title: string;
+  level: string;
+  status: TeacherTestStatus;
+  questions_count: number;
+  attempts_count?: number;
+  questions?: DraftQuestion[];
+  created_at?: string;
+}
+
+export interface CreateTeacherTestInput {
+  title: string;
+  level: string;
+  questions: DraftQuestion[];
+}
+
+export interface TestAttemptSummary {
+  id: string;
+  student_id: number;
+  student_name: string;
+  correct: number;
+  wrong: number;
+  percent: number;
+  completed_at: string;
+}
+
+export interface TeacherSettings {
+  display_name: string;
+  bio: string | null;
+  default_level: string;
+  notifications_enabled: boolean;
+}

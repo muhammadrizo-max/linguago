@@ -1,16 +1,39 @@
 {
-  "name": "linguagowords-mini-app",
+  "name": "linguago-mini-app",
   "version": "1.0.0",
   "private": true,
-  "description": "LinguaGoWords Telegram Mini App — HTML, CSS and JavaScript",
+  "type": "module",
+  "description": "LinguaGo Telegram Mini App — React, TypeScript, Vite, Tailwind CSS",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "start": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
-    "lint": "node -c app.js"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.1",
+    "lucide-react": "^1.96.0",
+    "postcss": "^8.5.35",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.77.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
   }
 }
