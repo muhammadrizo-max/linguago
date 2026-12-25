@@ -5,9 +5,12 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { updateLanguage } from '../api/auth';
 import {
-  createPremiumCheckout,
+  fetchLearningLanguages,
+  fetchProfile,
+  updateLanguage,
+} from '../api/auth';
+import {
   createTestSession,
   fetchIeltsSectionItems,
   fetchIeltsSections,
@@ -16,9 +19,11 @@ import {
   fetchPremiumStatus,
   fetchReminders,
   fetchStats,
+  fetchUnits,
   fetchUserWords,
   fetchWeeklyStats,
   fetchWords,
+  fetchWordsByUnit,
   sendMentorMessage,
   submitTestSession,
   updateReminders,
@@ -28,18 +33,20 @@ import { useT } from '../i18n';
 import { hapticNotification } from '../lib/telegram';
 import { useAuthStore } from '../store/authStore';
 import { useToastStore } from '../store/toastStore';
-import { useUiStore } from '../store/uiStore';
 import type {
-  AppLanguage,
   Paginated,
-  Reminder,
   TestAnswerInput,
+  UpdateReminderInput,
   Word,
 } from '../types';
 
 export const learnerKeys = {
+  profile: ['me-profile'] as const,
+  languages: ['languages'] as const,
   levels: ['levels'] as const,
   words: (level: string, q: string) => ['words', level, q] as const,
+  units: (level: string) => ['units', level] as const,
+  wordsByUnit: (level: string, unit: string) => ['words-by-unit', level, unit] as const,
   userWords: (state: 'saved' | 'learned') => ['me-words', state] as const,
   stats: ['me-stats'] as const,
   weeklyStats: ['me-stats-weekly'] as const,
@@ -49,6 +56,22 @@ export const learnerKeys = {
   premiumPlans: ['premium-plans'] as const,
   premiumStatus: ['me-premium'] as const,
 };
+
+export function useProfile() {
+  return useQuery({
+    queryKey: learnerKeys.profile,
+    queryFn: fetchProfile,
+    staleTime: 30_000,
+  });
+}
+
+export function useLearningLanguages() {
+  return useQuery({
+    queryKey: learnerKeys.languages,
+    queryFn: fetchLearningLanguages,
+    staleTime: 5 * 60_000,
+  });
+}
 
 export function useLevels() {
   return useQuery({
@@ -72,6 +95,37 @@ export function useWordsInfinite(level: string, q: string, enabled = true) {
       return allPages.length + 1;
     },
     enabled: Boolean(level) && enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useUnits(level: string, enabled = true) {
+  return useQuery({
+    queryKey: learnerKeys.units(level),
+    queryFn: () => fetchUnits(level),
+    enabled: Boolean(level) && enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useWordsByUnitInfinite(
+  level: string,
+  unit: string,
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: learnerKeys.wordsByUnit(level, unit),
+    queryFn: ({ pageParam }) =>
+      fetchWordsByUnit({ level, unit, page: pageParam, limit: 20 }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
+      if (loaded >= lastPage.total || lastPage.items.length === 0) {
+        return undefined;
+      }
+      return allPages.length + 1;
+    },
+    enabled: Boolean(level) && Boolean(unit) && enabled,
     staleTime: 30_000,
   });
 }
@@ -108,11 +162,16 @@ export function useToggleWordState() {
 
     onMutate: async ({ wordId, patch }) => {
       await queryClient.cancelQueries({ queryKey: ['words'] });
+      await queryClient.cancelQueries({ queryKey: ['words-by-unit'] });
       await queryClient.cancelQueries({ queryKey: ['me-words'] });
 
       const previousWordQueries = queryClient.getQueriesData<
         InfiniteData<Paginated<Word>>
       >({ queryKey: ['words'] });
+
+      const previousUnitWordQueries = queryClient.getQueriesData<
+        InfiniteData<Paginated<Word>>
+      >({ queryKey: ['words-by-unit'] });
 
       const previousUserWordQueries = queryClient.getQueriesData<
         InfiniteData<Paginated<Word>>
@@ -138,17 +197,30 @@ export function useToggleWordState() {
         patchPages,
       );
       queryClient.setQueriesData<InfiniteData<Paginated<Word>>>(
+        { queryKey: ['words-by-unit'] },
+        patchPages,
+      );
+      queryClient.setQueriesData<InfiniteData<Paginated<Word>>>(
         { queryKey: ['me-words'] },
         patchPages,
       );
 
-      return { previousWordQueries, previousUserWordQueries };
+      return {
+        previousWordQueries,
+        previousUnitWordQueries,
+        previousUserWordQueries,
+      };
     },
 
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       hapticNotification('error');
       if (context?.previousWordQueries) {
         for (const [key, data] of context.previousWordQueries) {
+          queryClient.setQueryData(key, data);
+        }
+      }
+      if (context?.previousUnitWordQueries) {
+        for (const [key, data] of context.previousUnitWordQueries) {
           queryClient.setQueryData(key, data);
         }
       }
@@ -157,20 +229,23 @@ export function useToggleWordState() {
           queryClient.setQueryData(key, data);
         }
       }
-      pushToast('error', t.words.stateUpdatedError);
+      pushToast('error', err instanceof Error ? err.message : t.words.stateUpdatedError);
     },
 
-    onSuccess: () => {
-      hapticNotification('success');
+    onSuccess: (_data, vars) => {
+      if (vars.patch.learned !== undefined) {
+        hapticNotification('success');
+      }
       void queryClient.invalidateQueries({ queryKey: learnerKeys.stats });
       void queryClient.invalidateQueries({ queryKey: ['me-words'] });
+      void queryClient.invalidateQueries({ queryKey: ['units'] });
     },
   });
 }
 
 export function useCreateTest() {
   return useMutation({
-    mutationFn: (params: { level: string; questions_count: number }) =>
+    mutationFn: (params: { level: string; questions_count: 5 | 10 }) =>
       createTestSession(params),
   });
 }
@@ -188,6 +263,7 @@ export function useSubmitTest() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: learnerKeys.stats });
       void queryClient.invalidateQueries({ queryKey: learnerKeys.weeklyStats });
+      void queryClient.invalidateQueries({ queryKey: learnerKeys.profile });
     },
   });
 }
@@ -219,7 +295,7 @@ export function useIeltsSections() {
 export function useIeltsSectionItems(sectionId: string) {
   return useInfiniteQuery({
     queryKey: learnerKeys.ieltsItems(sectionId),
-    queryFn: ({ pageParam }) => fetchIeltsSectionItems(sectionId, pageParam),
+    queryFn: ({ pageParam }) => fetchIeltsSectionItems(sectionId, pageParam, 20),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
@@ -254,7 +330,7 @@ export function useSaveReminders() {
   const t = useT();
 
   return useMutation({
-    mutationFn: (payload: Reminder) => updateReminders(payload),
+    mutationFn: (payload: UpdateReminderInput) => updateReminders(payload),
     onSuccess: (data) => {
       queryClient.setQueryData(learnerKeys.reminders, data);
       hapticNotification('success');
@@ -262,28 +338,30 @@ export function useSaveReminders() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', err instanceof Error ? err.message : t.networkError);
     },
   });
 }
 
-export function useUpdateLanguage() {
+export function useUpdateLearningLanguage() {
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((s) => s.setUser);
-  const setUiLanguage = useUiStore((s) => s.setLanguage);
   const pushToast = useToastStore((s) => s.push);
   const t = useT();
 
   return useMutation({
-    mutationFn: (language: AppLanguage) => updateLanguage(language),
+    mutationFn: (languageCode: string) => updateLanguage(languageCode),
     onSuccess: (updatedUser) => {
       setUser(updatedUser);
-      setUiLanguage(updatedUser.language);
+      void queryClient.invalidateQueries({ queryKey: ['words'] });
+      void queryClient.invalidateQueries({ queryKey: ['words-by-unit'] });
+      void queryClient.invalidateQueries({ queryKey: ['units'] });
       hapticNotification('success');
       pushToast('success', t.languages.updatedToast);
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', err instanceof Error ? err.message : t.networkError);
     },
   });
 }
@@ -301,18 +379,5 @@ export function usePremiumStatus() {
     queryKey: learnerKeys.premiumStatus,
     queryFn: fetchPremiumStatus,
     staleTime: 30_000,
-  });
-}
-
-export function useCreatePremiumCheckout() {
-  const pushToast = useToastStore((s) => s.push);
-  const t = useT();
-
-  return useMutation({
-    mutationFn: (planId: string) => createPremiumCheckout(planId),
-    onError: (err) => {
-      hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
-    },
   });
 }

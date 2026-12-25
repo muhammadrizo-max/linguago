@@ -1,5 +1,4 @@
 import type { AppLanguage } from '../types';
-import { useAuthStore } from '../store/authStore';
 import { useUiStore } from '../store/uiStore';
 import { en } from './en';
 import { ru } from './ru';
@@ -16,8 +15,7 @@ export function getDictionary(lang: AppLanguage): Translations {
 }
 
 export function useT(): Translations {
-  const userLang = useAuthStore((s) => s.user?.language);
   const uiLang = useUiStore((s) => s.language);
-  const activeLang: AppLanguage = userLang ?? uiLang ?? 'uz';
+  const activeLang: AppLanguage = uiLang ?? 'uz';
   return DICTIONARIES[activeLang];
 }

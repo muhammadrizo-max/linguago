@@ -3,22 +3,88 @@ import { z } from 'zod';
 export const userRoleSchema = z.enum(['user', 'teacher', 'admin']);
 export const appLanguageSchema = z.enum(['uz', 'ru', 'en']);
 
+export const DEFAULT_USER_FIRST_NAME = 'Foydalanuvchi';
+
 export const userSchema = z.object({
-  id: z.number(),
-  telegram_id: z.number(),
-  first_name: z.string(),
-  last_name: z.string().nullable(),
-  username: z.string().nullable(),
-  role: userRoleSchema,
-  language: appLanguageSchema,
-  is_premium: z.boolean(),
+  id: z.number().optional().default(0),
+  telegram_id: z.number().optional().default(0),
+  first_name: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : DEFAULT_USER_FIRST_NAME)),
+  last_name: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : '')),
+  username: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : '')),
+  role: userRoleSchema.catch('user'),
+  language: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : 'uz')),
+  is_premium: z.boolean().nullish().transform((v) => Boolean(v)),
 });
 
 export const authResponseSchema = z.object({
   access_token: z.string().min(1),
-  token_type: z.literal('bearer'),
-  user: userSchema,
+  token_type: z
+    .string()
+    .optional()
+    .transform(() => 'bearer' as const),
+  user: userSchema.optional().default({
+    id: 0,
+    telegram_id: 0,
+    first_name: DEFAULT_USER_FIRST_NAME,
+    last_name: '',
+    username: '',
+    role: 'user',
+    language: 'uz',
+    is_premium: false,
+  }),
 });
+
+export const userProfileSchema = z.object({
+  user_id: z.number().nullish().transform((v) => v ?? null),
+  full_name: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : DEFAULT_USER_FIRST_NAME)),
+  username: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim().replace(/^@/, '') : '')),
+  role: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : 'user')),
+  plan: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : 'free')),
+  plan_expires_at: z.string().nullish().transform((v) => v ?? null),
+  joined_at: z.string().nullish().transform((v) => v ?? null),
+  learned_words: z.number().nullish().transform((v) => v ?? 0),
+  tests_taken: z.number().nullish().transform((v) => v ?? 0),
+});
+
+export const learningLanguageSchema = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  flag: z.string().nullish().transform((v) => v ?? ''),
+});
+
+export const learningLanguagesSchema = z.array(learningLanguageSchema);
+
+export const unitSummarySchema = z.object({
+  unit: z.string(),
+  total: z.number(),
+  learned: z.number(),
+});
+
+export const unitSummariesSchema = z.array(unitSummarySchema);
 
 export const apiErrorSchema = z.object({
   error: z.object({
@@ -39,11 +105,11 @@ export const levelsSchema = z.array(levelSchema);
 export const wordSchema = z.object({
   id: z.string(),
   word: z.string(),
-  transcription: z.string(),
-  part_of_speech: z.string(),
+  transcription: z.string().nullish().transform((v) => v ?? ''),
+  part_of_speech: z.string().nullish().transform((v) => v ?? ''),
   translation_uz: z.string(),
-  example: z.string(),
-  example_translation_uz: z.string().nullable(),
+  example: z.string().nullish().transform((v) => v ?? ''),
+  example_translation_uz: z.string().nullish().transform((v) => v ?? null),
   level: z.string(),
   learned: z.boolean().optional(),
   saved: z.boolean().optional(),
@@ -69,7 +135,7 @@ export const testOptionSchema = z.object({
 export const testQuestionSchema = z.object({
   id: z.string(),
   word: z.string(),
-  transcription: z.string(),
+  transcription: z.string().nullish().transform((v) => v ?? ''),
   options: z.array(testOptionSchema).min(2),
 });
 
@@ -113,17 +179,15 @@ export const weeklyStatsSchema = z.array(weeklyStatPointSchema);
 export const ieltsSectionSchema = z.object({
   id: z.string(),
   title: z.string(),
-  description: z.string(),
-  locked: z.boolean(),
+  items: z.number(),
 });
 
 export const ieltsSectionsSchema = z.array(ieltsSectionSchema);
 
 export const ieltsItemSchema = z.object({
   id: z.string(),
-  word: z.string(),
-  translation_uz: z.string(),
-  example: z.string(),
+  title: z.string(),
+  content: z.string(),
 });
 
 export const paginatedIeltsItemsSchema = z.object({
@@ -139,9 +203,8 @@ export const mentorMessageResponseSchema = z.object({
 
 export const reminderSchema = z.object({
   enabled: z.boolean(),
-  hour: z.number().int().min(0).max(23),
-  minute: z.number().int().min(0).max(59),
-  timezone: z.string().min(1),
+  interval_hours: z.number().int().min(1).max(24),
+  daily_time: z.string(),
 });
 
 export const premiumPlanSchema = z.object({
@@ -153,10 +216,6 @@ export const premiumPlanSchema = z.object({
 });
 
 export const premiumPlansSchema = z.array(premiumPlanSchema);
-
-export const checkoutResponseSchema = z.object({
-  payment_url: z.string().min(1),
-});
 
 export const premiumStatusSchema = z.object({
   active: z.boolean(),

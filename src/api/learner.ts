@@ -1,5 +1,4 @@
 import {
-  checkoutResponseSchema,
   ieltsSectionsSchema,
   levelsSchema,
   mentorMessageResponseSchema,
@@ -11,11 +10,11 @@ import {
   statsSchema,
   testResultSchema,
   testSessionSchema,
+  unitSummariesSchema,
   weeklyStatsSchema,
   wordStateSchema,
 } from '../schemas/api';
 import type {
-  CheckoutResponse,
   IeltsItem,
   IeltsSection,
   Level,
@@ -28,6 +27,8 @@ import type {
   TestAnswerInput,
   TestResult,
   TestSession,
+  UnitSummary,
+  UpdateReminderInput,
   WeeklyStatPoint,
   Word,
   WordState,
@@ -49,6 +50,30 @@ export function fetchWords(params: {
     query: {
       level: params.level,
       q: params.q ?? '',
+      page: params.page,
+      limit: params.limit ?? 20,
+    },
+    schema: paginatedWordsSchema,
+  });
+}
+
+export function fetchUnits(level: string): Promise<UnitSummary[]> {
+  return apiRequest(API_ENDPOINTS.UNITS, {
+    query: { level },
+    schema: unitSummariesSchema,
+  });
+}
+
+export function fetchWordsByUnit(params: {
+  level: string;
+  unit: string;
+  page: number;
+  limit?: number;
+}): Promise<Paginated<Word>> {
+  return apiRequest(API_ENDPOINTS.WORDS_BY_UNIT, {
+    query: {
+      level: params.level,
+      unit: params.unit,
       page: params.page,
       limit: params.limit ?? 20,
     },
@@ -79,7 +104,7 @@ export function fetchUserWords(params: {
 
 export function createTestSession(params: {
   level: string;
-  questions_count: number;
+  questions_count: 5 | 10;
 }): Promise<TestSession> {
   return apiRequest(API_ENDPOINTS.TESTS, {
     method: 'POST',
@@ -114,9 +139,10 @@ export function fetchIeltsSections(): Promise<IeltsSection[]> {
 export function fetchIeltsSectionItems(
   sectionId: string,
   page: number,
+  limit = 20,
 ): Promise<Paginated<IeltsItem>> {
   return apiRequest(API_ENDPOINTS.IELTS_SECTION_ITEMS(sectionId), {
-    query: { page },
+    query: { page, limit },
     schema: paginatedIeltsItemsSchema,
   });
 }
@@ -136,7 +162,7 @@ export function fetchReminders(): Promise<Reminder> {
   return apiRequest(API_ENDPOINTS.ME_REMINDERS, { schema: reminderSchema });
 }
 
-export function updateReminders(payload: Reminder): Promise<Reminder> {
+export function updateReminders(payload: UpdateReminderInput): Promise<Reminder> {
   return apiRequest(API_ENDPOINTS.ME_REMINDERS, {
     method: 'PUT',
     body: payload,
@@ -146,14 +172,6 @@ export function updateReminders(payload: Reminder): Promise<Reminder> {
 
 export function fetchPremiumPlans(): Promise<PremiumPlan[]> {
   return apiRequest(API_ENDPOINTS.PREMIUM_PLANS, { schema: premiumPlansSchema });
-}
-
-export function createPremiumCheckout(planId: string): Promise<CheckoutResponse> {
-  return apiRequest(API_ENDPOINTS.PREMIUM_CHECKOUT, {
-    method: 'POST',
-    body: { plan_id: planId },
-    schema: checkoutResponseSchema,
-  });
 }
 
 export function fetchPremiumStatus(): Promise<PremiumStatus> {

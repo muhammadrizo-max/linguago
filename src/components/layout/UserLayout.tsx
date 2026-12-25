@@ -9,6 +9,7 @@ import {
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useT } from '../../i18n';
 import { useAuthStore } from '../../store/authStore';
+import { getUserDisplayName } from '../../types';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 
 export function UserLayout() {
@@ -25,7 +26,7 @@ export function UserLayout() {
       to: '/more',
       label: t.nav.more,
       icon: Menu,
-      matchPaths: ['/more', '/saved', '/ielts', '/reminders', '/languages', '/premium'],
+      matchPaths: ['/more', '/profile', '/saved', '/ielts', '/reminders', '/languages', '/premium'],
     },
   ];
 
@@ -71,7 +72,7 @@ export function UserLayout() {
             </Link>
           ) : (
             <div className="text-xs text-tg-hint truncate max-w-[140px]">
-              {user?.first_name ?? ''}
+              {getUserDisplayName(user)}
             </div>
           )}
         </div>

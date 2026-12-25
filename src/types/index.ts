@@ -1,15 +1,41 @@
 export type UserRole = 'user' | 'teacher' | 'admin';
 export type AppLanguage = 'uz' | 'ru' | 'en';
+export type WordsViewMode = 'list' | 'xaxis' | 'flip' | 'swipe' | 'units';
+export type WordStudyMode = 'list' | 'xaxis' | 'flip' | 'swipe';
 
 export interface User {
   id: number;
   telegram_id: number;
   first_name: string;
-  last_name: string | null;
-  username: string | null;
+  last_name: string;
+  username: string;
   role: UserRole;
-  language: AppLanguage;
+  language: string;
   is_premium: boolean;
+}
+
+export interface UserProfile {
+  user_id: number | null;
+  full_name: string;
+  username: string;
+  role: string;
+  plan: string;
+  plan_expires_at: string | null;
+  joined_at: string | null;
+  learned_words: number;
+  tests_taken: number;
+}
+
+export interface LearningLanguage {
+  code: string;
+  name: string;
+  flag: string;
+}
+
+export interface UnitSummary {
+  unit: string;
+  total: number;
+  learned: number;
 }
 
 export interface AuthResponse {
@@ -112,15 +138,13 @@ export interface WeeklyStatPoint {
 export interface IeltsSection {
   id: string;
   title: string;
-  description: string;
-  locked: boolean;
+  items: number;
 }
 
 export interface IeltsItem {
   id: string;
-  word: string;
-  translation_uz: string;
-  example: string;
+  title: string;
+  content: string;
 }
 
 export interface MentorMessageResponse {
@@ -130,9 +154,13 @@ export interface MentorMessageResponse {
 
 export interface Reminder {
   enabled: boolean;
-  hour: number;
-  minute: number;
-  timezone: string;
+  interval_hours: number;
+  daily_time: string;
+}
+
+export interface UpdateReminderInput {
+  enabled: boolean;
+  interval_hours: number;
 }
 
 export interface PremiumPlan {
@@ -141,10 +169,6 @@ export interface PremiumPlan {
   price: string;
   currency: string;
   duration_days: number;
-}
-
-export interface CheckoutResponse {
-  payment_url: string;
 }
 
 export interface PremiumStatus {
@@ -259,4 +283,16 @@ export interface TeacherSettings {
   bio: string | null;
   default_level: string;
   notifications_enabled: boolean;
+}
+
+export function getUserDisplayName(
+  user: Pick<User, 'first_name' | 'last_name' | 'username'> | null | undefined,
+): string {
+  if (!user) return 'Foydalanuvchi';
+  const full = [user.first_name?.trim(), user.last_name?.trim()]
+    .filter(Boolean)
+    .join(' ');
+  if (full) return full;
+  if (user.username?.trim()) return `@${user.username.trim().replace(/^@/, '')}`;
+  return 'Foydalanuvchi';
 }

@@ -3,7 +3,6 @@ import { loginWithDev, loginWithTelegram } from '../api/auth';
 import { ApiClientError, getApiBaseUrl } from '../api/client';
 import { getTelegramInitData, initTelegramWebApp } from '../lib/telegram';
 import { useAuthStore } from '../store/authStore';
-import { useUiStore } from '../store/uiStore';
 
 export function useAuthBootstrap() {
   const startedRef = useRef(false);
@@ -11,7 +10,6 @@ export function useAuthBootstrap() {
   const setOutsideTelegram = useAuthStore((s) => s.setOutsideTelegram);
   const setAuthError = useAuthStore((s) => s.setAuthError);
   const setInitializing = useAuthStore((s) => s.setInitializing);
-  const setUiLanguage = useUiStore((s) => s.setLanguage);
 
   const authenticate = useCallback(async () => {
     setInitializing();
@@ -29,7 +27,6 @@ export function useAuthBootstrap() {
 
     try {
       const response = await loginWithTelegram(initData);
-      setUiLanguage(response.user.language);
       setSession(response.access_token, response.user);
     } catch (error) {
       const message =
@@ -37,10 +34,10 @@ export function useAuthBootstrap() {
           ? error.message
           : error instanceof Error
             ? error.message
-            : 'Authentication failed';
+            : "Serverga ulanib bo'lmadi";
       setAuthError(message);
     }
-  }, [setAuthError, setInitializing, setOutsideTelegram, setSession, setUiLanguage]);
+  }, [setAuthError, setInitializing, setOutsideTelegram, setSession]);
 
   const authenticateDev = useCallback(
     async (telegramId: number) => {
@@ -51,7 +48,6 @@ export function useAuthBootstrap() {
       setInitializing();
       try {
         const response = await loginWithDev(telegramId);
-        setUiLanguage(response.user.language);
         setSession(response.access_token, response.user);
       } catch (error) {
         const message =
@@ -59,11 +55,11 @@ export function useAuthBootstrap() {
             ? error.message
             : error instanceof Error
               ? error.message
-              : 'Dev login failed';
+              : "Serverga ulanib bo'lmadi";
         setAuthError(message);
       }
     },
-    [setAuthError, setInitializing, setSession, setUiLanguage],
+    [setAuthError, setInitializing, setSession],
   );
 
   useEffect(() => {

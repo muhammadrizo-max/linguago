@@ -26,6 +26,7 @@ import { LanguagesPage } from './pages/user/LanguagesPage';
 import { MentorPage } from './pages/user/MentorPage';
 import { MorePage } from './pages/user/MorePage';
 import { PremiumPage } from './pages/user/PremiumPage';
+import { ProfilePage } from './pages/user/ProfilePage';
 import { RemindersPage } from './pages/user/RemindersPage';
 import { SavedPage } from './pages/user/SavedPage';
 import { StatusPage } from './pages/user/StatusPage';
@@ -83,6 +84,7 @@ function AppRoutes() {
         <Route path="/reminders" element={<RemindersPage />} />
         <Route path="/languages" element={<LanguagesPage />} />
         <Route path="/premium" element={<PremiumPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

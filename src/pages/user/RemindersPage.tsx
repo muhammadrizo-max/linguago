@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Clock, Globe } from 'lucide-react';
+import { Bell, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -11,15 +11,9 @@ import { useTelegramBackButton } from '../../hooks/useTelegramBackButton';
 import { useTelegramMainButton } from '../../hooks/useTelegramMainButton';
 import { useT } from '../../i18n';
 import { getTelegramInitData } from '../../lib/telegram';
-import type { Reminder } from '../../types';
+import type { UpdateReminderInput } from '../../types';
 
-function detectTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
-}
+const INTERVAL_HOURS = Array.from({ length: 24 }, (_, idx) => idx + 1);
 
 export function RemindersPage() {
   const t = useT();
@@ -28,23 +22,20 @@ export function RemindersPage() {
   const saveReminders = useSaveReminders();
   const isInsideTelegram = Boolean(getTelegramInitData());
 
-  const [draft, setDraft] = useState<Partial<Reminder>>({});
+  const [draft, setDraft] = useState<Partial<UpdateReminderInput>>({});
 
   useTelegramBackButton(true, () => navigate('/more'));
 
   const enabled = draft.enabled ?? remindersQuery.data?.enabled ?? false;
-  const hour = draft.hour ?? remindersQuery.data?.hour ?? 9;
-  const minute = draft.minute ?? remindersQuery.data?.minute ?? 0;
-  const timezone =
-    draft.timezone || remindersQuery.data?.timezone || detectTimezone();
+  const intervalHours =
+    draft.interval_hours ?? remindersQuery.data?.interval_hours ?? 6;
+  const dailyTime = remindersQuery.data?.daily_time ?? '—';
 
   const handleSave = () => {
     saveReminders.mutate(
       {
         enabled,
-        hour: Math.max(0, Math.min(23, hour)),
-        minute: Math.max(0, Math.min(59, minute)),
-        timezone,
+        interval_hours: Math.max(1, Math.min(24, intervalHours)),
       },
       { onSuccess: () => setDraft({}) },
     );
@@ -56,8 +47,6 @@ export function RemindersPage() {
     loading: saveReminders.isPending,
     onClick: handleSave,
   });
-
-  const timeValue = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 
   return (
     <div className="flex flex-col gap-4 max-w-xl">
@@ -111,37 +100,35 @@ export function RemindersPage() {
 
           <div className="border-t border-tg-border pt-4 flex flex-col gap-2">
             <label
-              htmlFor="reminder-time"
+              htmlFor="reminder-interval"
               className="text-xs font-medium text-tg-hint inline-flex items-center gap-1.5"
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>{t.reminders.timeLabel}</span>
+              <span>{t.reminders.intervalLabel}</span>
             </label>
-            <input
-              id="reminder-time"
-              type="time"
-              value={timeValue}
+            <select
+              id="reminder-interval"
+              value={intervalHours}
               onChange={(e) => {
-                const [h, m] = e.target.value.split(':');
-                const parsedH = Number(h);
-                const parsedM = Number(m);
-                setDraft((prev) => ({
-                  ...prev,
-                  ...(!Number.isNaN(parsedH) ? { hour: parsedH } : {}),
-                  ...(!Number.isNaN(parsedM) ? { minute: parsedM } : {}),
-                }));
+                const val = Number(e.target.value);
+                if (!Number.isNaN(val)) {
+                  setDraft((prev) => ({ ...prev, interval_hours: val }));
+                }
               }}
-              className="min-h-[48px] w-full rounded-xl bg-tg-secondary border border-tg-border px-4 text-base font-mono tabular-nums text-tg-text focus:border-[var(--tg-button)] focus:outline-none"
-            />
+              className="min-h-[48px] w-full rounded-xl bg-tg-secondary border border-tg-border px-4 text-sm font-medium text-tg-text tabular-nums focus:border-[var(--tg-button)] focus:outline-none"
+            >
+              {INTERVAL_HOURS.map((h) => (
+                <option key={h} value={h}>
+                  {h} {t.reminders.hourUnit}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-tg-hint pt-1">
-            <span className="inline-flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5" />
-              <span>{t.reminders.timezoneLabel}</span>
-            </span>
-            <span className="font-mono text-tg-text">{timezone}</span>
-          </div>
+          <p className="text-sm text-tg-hint tabular-nums">
+            {t.reminders.dailyTimePrefix}:{' '}
+            <span className="font-mono font-medium text-tg-text">{dailyTime}</span>
+          </p>
 
           {!isInsideTelegram ? (
             <Button

@@ -1,4 +1,4 @@
-import { ChevronRight, GraduationCap, Lock } from 'lucide-react';
+import { ChevronRight, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -8,12 +8,10 @@ import { CardSkeletonList } from '../../components/ui/Skeleton';
 import { useIeltsSections } from '../../hooks/useLearnerData';
 import { useTelegramBackButton } from '../../hooks/useTelegramBackButton';
 import { useT } from '../../i18n';
-import { useToastStore } from '../../store/toastStore';
 
 export function IeltsPage() {
   const t = useT();
   const navigate = useNavigate();
-  const pushToast = useToastStore((s) => s.push);
   const sectionsQuery = useIeltsSections();
 
   useTelegramBackButton(true, () => navigate('/more'));
@@ -43,11 +41,6 @@ export function IeltsPage() {
               key={section.id}
               type="button"
               onClick={() => {
-                if (section.locked) {
-                  pushToast('info', t.ielts.lockedMessage);
-                  navigate('/premium');
-                  return;
-                }
                 navigate(`/ielts/${encodeURIComponent(section.id)}`, {
                   state: { title: section.title },
                 });
@@ -56,19 +49,11 @@ export function IeltsPage() {
             >
               <Card className="h-full flex items-center justify-between gap-3 hover:brightness-110 transition">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold text-tg-text truncate">
-                      {section.title}
-                    </h2>
-                    {section.locked ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-warning shrink-0">
-                        <Lock className="w-3.5 h-3.5" />
-                        {t.ielts.lockedLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-sm text-tg-hint mt-1 leading-snug">
-                    {section.description}
+                  <h2 className="text-base font-semibold text-tg-text truncate">
+                    {section.title}
+                  </h2>
+                  <p className="text-xs text-tg-hint tabular-nums mt-1">
+                    {section.items} {t.ielts.itemsUnit}
                   </p>
                 </div>
                 <ChevronRight className="w-5 h-5 text-tg-hint shrink-0" />

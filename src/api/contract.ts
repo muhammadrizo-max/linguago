@@ -1,12 +1,11 @@
 import type {
   AddWordToSetInput,
-  AppLanguage,
   AuthResponse,
-  CheckoutResponse,
   CreateTeacherTestInput,
   CreateWordSetInput,
   IeltsItem,
   IeltsSection,
+  LearningLanguage,
   Level,
   MentorMessageResponse,
   Paginated,
@@ -24,7 +23,10 @@ import type {
   TestAttemptSummary,
   TestResult,
   TestSession,
+  UnitSummary,
+  UpdateReminderInput,
   User,
+  UserProfile,
   WeeklyStatPoint,
   Word,
   WordSet,
@@ -33,7 +35,6 @@ import type {
 
 /**
  * Single source of truth for all LinguaGo backend API endpoints and types.
- * Backend team can implement FastAPI routes directly against this contract.
  * Base URL comes from VITE_API_BASE_URL.
  * Every endpoint except /auth/* requires `Authorization: Bearer <access_token>`.
  * Error payload shape: `{ error: { code: string, message: string } }`.
@@ -45,11 +46,15 @@ export const API_ENDPOINTS = {
 
   // Profile
   ME: '/me',
+  ME_PROFILE: '/me/profile',
   ME_LANGUAGE: '/me/language',
+  LANGUAGES: '/languages',
 
-  // Words & Levels
+  // Words, Levels & Units
   LEVELS: '/levels',
   WORDS: '/words',
+  UNITS: '/units',
+  WORDS_BY_UNIT: '/words/by-unit',
   ME_WORDS: '/me/words',
   ME_WORD_STATE: (wordId: string) => `/me/words/${encodeURIComponent(wordId)}/state`,
 
@@ -74,7 +79,6 @@ export const API_ENDPOINTS = {
 
   // Premium
   PREMIUM_PLANS: '/premium/plans',
-  PREMIUM_CHECKOUT: '/premium/checkout',
   ME_PREMIUM: '/me/premium',
 
   // Teacher (role === "teacher")
@@ -107,8 +111,14 @@ export interface ApiContract {
   'GET /me': {
     response: User;
   };
+  'GET /me/profile': {
+    response: UserProfile;
+  };
+  'GET /languages': {
+    response: LearningLanguage[];
+  };
   'PUT /me/language': {
-    body: { language: AppLanguage };
+    body: { language: string };
     response: User;
   };
   'GET /levels': {
@@ -116,6 +126,14 @@ export interface ApiContract {
   };
   'GET /words': {
     query: { level?: string; q?: string; page?: number; limit?: number };
+    response: Paginated<Word>;
+  };
+  'GET /units': {
+    query: { level: string };
+    response: UnitSummary[];
+  };
+  'GET /words/by-unit': {
+    query: { level: string; unit: string; page?: number; limit?: number };
     response: Paginated<Word>;
   };
   'PUT /me/words/:wordId/state': {
@@ -127,7 +145,7 @@ export interface ApiContract {
     response: Paginated<Word>;
   };
   'POST /tests': {
-    body: { level: string; questions_count: number };
+    body: { level: string; questions_count: 5 | 10 };
     response: TestSession;
   };
   'POST /tests/:testId/submit': {
@@ -144,7 +162,7 @@ export interface ApiContract {
     response: IeltsSection[];
   };
   'GET /ielts/sections/:sectionId/items': {
-    query: { page?: number };
+    query: { page?: number; limit?: number };
     response: Paginated<IeltsItem>;
   };
   'POST /ai/mentor/messages': {
@@ -155,15 +173,11 @@ export interface ApiContract {
     response: Reminder;
   };
   'PUT /me/reminders': {
-    body: Reminder;
+    body: UpdateReminderInput;
     response: Reminder;
   };
   'GET /premium/plans': {
     response: PremiumPlan[];
-  };
-  'POST /premium/checkout': {
-    body: { plan_id: string };
-    response: CheckoutResponse;
   };
   'GET /me/premium': {
     response: PremiumStatus;

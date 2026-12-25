@@ -7,35 +7,20 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { CardSkeletonList, Skeleton } from '../../components/ui/Skeleton';
 import {
-  useCreatePremiumCheckout,
   usePremiumPlans,
   usePremiumStatus,
 } from '../../hooks/useLearnerData';
 import { useTelegramBackButton } from '../../hooks/useTelegramBackButton';
 import { useT } from '../../i18n';
-import { openExternalLink } from '../../lib/telegram';
-import { useToastStore } from '../../store/toastStore';
 
 export function PremiumPage() {
   const t = useT();
   const navigate = useNavigate();
-  const pushToast = useToastStore((s) => s.push);
 
   useTelegramBackButton(true, () => navigate('/more'));
 
   const statusQuery = usePremiumStatus();
   const plansQuery = usePremiumPlans();
-  const checkoutMutation = useCreatePremiumCheckout();
-
-  const handleCheckout = async (planId: string) => {
-    try {
-      const res = await checkoutMutation.mutateAsync(planId);
-      openExternalLink(res.payment_url);
-      pushToast('info', t.premium.checkoutOpened);
-    } catch {
-      // Handled in mutation onError
-    }
-  };
 
   return (
     <div className="flex flex-col gap-4 max-w-3xl">
@@ -121,12 +106,8 @@ export function PremiumPage() {
                   </p>
                 </div>
 
-                <Button
-                  fullWidth
-                  disabled={checkoutMutation.isPending}
-                  onClick={() => void handleCheckout(plan.id)}
-                >
-                  {t.premium.buyButton}
+                <Button fullWidth disabled>
+                  {t.premium.comingSoon}
                 </Button>
               </Card>
             ))}

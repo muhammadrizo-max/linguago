@@ -11,6 +11,7 @@ import { Card } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useT } from '../../i18n';
 import { useAuthStore } from '../../store/authStore';
+import { getUserDisplayName } from '../../types';
 
 export function MorePage() {
   const t = useT();
@@ -54,26 +55,33 @@ export function MorePage() {
     },
   ];
 
-  const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ');
+  const displayName = getUserDisplayName(user);
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
       <PageHeader title={t.more.title} subtitle={t.more.subtitle} />
 
       {user ? (
-        <Card className="p-4 flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--tg-button)] text-[var(--tg-button-text)] flex items-center justify-center font-bold text-lg shrink-0">
-            {(user.first_name.charAt(0) || 'U').toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold text-tg-text truncate">{fullName}</p>
-            <p className="text-xs text-tg-hint mt-0.5 truncate">
-              {user.username ? `@${user.username} · ` : ''}
-              {user.role === 'teacher' ? t.more.roleTeacher : t.more.roleUser}
-              {user.is_premium ? ' · Premium' : ''}
-            </p>
-          </div>
-        </Card>
+        <Link to="/profile">
+          <Card className="p-4 flex items-center justify-between gap-3.5 hover:brightness-110 transition">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--tg-button)] text-[var(--tg-button-text)] flex items-center justify-center font-bold text-lg shrink-0">
+                {(displayName.charAt(0) || 'F').toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-semibold text-tg-text truncate">
+                  {displayName}
+                </p>
+                <p className="text-xs text-tg-hint mt-0.5 truncate">
+                  {user.username ? `@${user.username.replace(/^@/, '')} · ` : ''}
+                  {user.role === 'teacher' ? t.more.roleTeacher : t.more.roleUser}
+                  {user.is_premium ? ' · Premium' : ''}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-tg-hint shrink-0" />
+          </Card>
+        </Link>
       ) : null}
 
       <div className="flex flex-col gap-2.5">
