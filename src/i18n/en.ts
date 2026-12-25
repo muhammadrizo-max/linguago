@@ -93,6 +93,8 @@ export const en: Translations = {
     tapToFlipBack: 'Tap to flip back',
     reviewAgain: 'Review again',
     iKnow: 'I know',
+    nextShort: 'Next',
+    nextButton: 'Next →',
     prevCard: 'Previous',
     nextCard: 'Next',
     startUnit: 'Start →',

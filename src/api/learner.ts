@@ -58,6 +58,23 @@ export function fetchWords(params: {
   });
 }
 
+export function fetchWordsFeed(params: {
+  level: string;
+  seed: string;
+  page: number;
+  limit?: number;
+}): Promise<Paginated<Word>> {
+  return apiRequest(API_ENDPOINTS.WORDS_FEED, {
+    query: {
+      level: params.level,
+      seed: params.seed,
+      page: params.page,
+      limit: params.limit ?? 20,
+    },
+    schema: paginatedWordsSchema,
+  });
+}
+
 export function fetchUnits(level: string): Promise<UnitSummary[]> {
   return apiRequest(API_ENDPOINTS.UNITS, {
     query: { level },
@@ -68,6 +85,7 @@ export function fetchUnits(level: string): Promise<UnitSummary[]> {
 export function fetchWordsByUnit(params: {
   level: string;
   unit: string;
+  seed: string;
   page: number;
   limit?: number;
 }): Promise<Paginated<Word>> {
@@ -75,6 +93,7 @@ export function fetchWordsByUnit(params: {
     query: {
       level: params.level,
       unit: params.unit,
+      seed: params.seed,
       page: params.page,
       limit: params.limit ?? 20,
     },
@@ -105,7 +124,7 @@ export function fetchUserWords(params: {
 
 export function createTestSession(params: {
   level: string;
-  questions_count: 5 | 10;
+  questions_count: number;
   kind: TestKind;
 }): Promise<TestSession> {
   return apiRequest(API_ENDPOINTS.TESTS, {

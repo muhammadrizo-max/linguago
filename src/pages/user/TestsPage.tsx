@@ -47,7 +47,7 @@ export function TestsPage() {
 
   const [selectedLevel, setSelectedLevel] = useState<string>('');
   const [selectedKind, setSelectedKind] = useState<TestKind>('word_to_translation');
-  const [questionCount, setQuestionCount] = useState<5 | 10>(5);
+  const [questionCount, setQuestionCount] = useState<number>(5);
   const [startError, setStartError] = useState<string | null>(null);
 
   const [session, setSession] = useState<TestSession | null>(null);
@@ -347,32 +347,33 @@ export function TestsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5">
-            <h2 className="text-sm font-semibold text-tg-text">
-              {t.tests.questionCount}
-            </h2>
-            <div className="grid grid-cols-2 gap-2.5">
-              {([5, 10] as const).map((count) => {
-                const active = questionCount === count;
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    onClick={() => {
-                      hapticImpact('light');
-                      setQuestionCount(count);
-                      setStartError(null);
-                    }}
-                    className={`min-h-[48px] rounded-xl text-sm font-semibold border tabular-nums transition ${
-                      active
-                        ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
-                        : 'bg-tg-secondary text-tg-text border-tg-border hover:brightness-110'
-                    }`}
-                  >
-                    {count} {t.tests.questionsUnit}
-                  </button>
-                );
-              })}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-tg-text">
+                {t.tests.questionCount}
+              </h2>
+              <span className="text-sm font-semibold text-accent-primary tabular-nums">
+                {questionCount} {t.tests.questionsUnit}
+              </span>
+            </div>
+            <div className="min-h-[44px] flex items-center px-1">
+              <input
+                type="range"
+                min={3}
+                max={30}
+                step={1}
+                value={questionCount}
+                aria-label={t.tests.questionCount}
+                onChange={(e) => {
+                  setQuestionCount(Number(e.target.value));
+                  setStartError(null);
+                }}
+                className="w-full h-2 rounded-full bg-tg-secondary appearance-none cursor-pointer accent-[var(--tg-button)]"
+              />
+            </div>
+            <div className="flex items-center justify-between text-xs text-tg-hint tabular-nums px-1">
+              <span>3</span>
+              <span>30</span>
             </div>
           </div>
 

@@ -93,6 +93,8 @@ export const ru: Translations = {
     tapToFlipBack: 'Нажмите, чтобы вернуться к слову',
     reviewAgain: 'Повторить',
     iKnow: 'Знаю',
+    nextShort: 'Далее',
+    nextButton: 'Далее →',
     prevCard: 'Назад',
     nextCard: 'Далее',
     startUnit: 'Начать →',

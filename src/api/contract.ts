@@ -53,10 +53,12 @@ export const API_ENDPOINTS = {
   // Words, Levels & Units
   LEVELS: '/levels',
   WORDS: '/words',
+  WORDS_FEED: '/words/feed',
   UNITS: '/units',
   WORDS_BY_UNIT: '/words/by-unit',
   ME_WORDS: '/me/words',
   ME_WORD_STATE: (wordId: string) => `/me/words/${encodeURIComponent(wordId)}/state`,
+  TTS: '/tts',
 
   // Tests
   TESTS: '/tests',
@@ -128,12 +130,16 @@ export interface ApiContract {
     query: { level?: string; q?: string; page?: number; limit?: number };
     response: Paginated<Word>;
   };
+  'GET /words/feed': {
+    query: { level: string; seed: string; page?: number; limit?: number };
+    response: Paginated<Word>;
+  };
   'GET /units': {
     query: { level: string };
     response: UnitSummary[];
   };
   'GET /words/by-unit': {
-    query: { level: string; unit: string; page?: number; limit?: number };
+    query: { level: string; unit: string; seed: string; page?: number; limit?: number };
     response: Paginated<Word>;
   };
   'PUT /me/words/:wordId/state': {
@@ -144,8 +150,12 @@ export interface ApiContract {
     query: { state: 'saved' | 'learned'; page?: number };
     response: Paginated<Word>;
   };
+  'GET /tts': {
+    query: { text: string };
+    response: Blob;
+  };
   'POST /tests': {
-    body: { level: string; questions_count: 5 | 10 };
+    body: { level: string; questions_count: number; kind: string };
     response: TestSession;
   };
   'POST /tests/:testId/submit': {

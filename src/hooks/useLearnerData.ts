@@ -24,6 +24,7 @@ import {
   fetchWeeklyStats,
   fetchWords,
   fetchWordsByUnit,
+  fetchWordsFeed,
   sendMentorMessage,
   submitTestSession,
   updateReminders,
@@ -46,8 +47,10 @@ export const learnerKeys = {
   languages: ['languages'] as const,
   levels: ['levels'] as const,
   words: (level: string, q: string) => ['words', level, q] as const,
+  wordsFeed: (level: string, seed: string) => ['words-feed', level, seed] as const,
   units: (level: string) => ['units', level] as const,
-  wordsByUnit: (level: string, unit: string) => ['words-by-unit', level, unit] as const,
+  wordsByUnit: (level: string, unit: string, seed: string) =>
+    ['words-by-unit', level, unit, seed] as const,
   userWords: (state: 'saved' | 'learned') => ['me-words', state] as const,
   stats: ['me-stats'] as const,
   weeklyStats: ['me-stats-weekly'] as const,
@@ -100,6 +103,28 @@ export function useWordsInfinite(level: string, q: string, enabled = true) {
   });
 }
 
+export function useWordsFeedInfinite(
+  level: string,
+  seed: string,
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: learnerKeys.wordsFeed(level, seed),
+    queryFn: ({ pageParam }) =>
+      fetchWordsFeed({ level, seed, page: pageParam, limit: 20 }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
+      if (loaded >= lastPage.total || lastPage.items.length === 0) {
+        return undefined;
+      }
+      return allPages.length + 1;
+    },
+    enabled: Boolean(level) && Boolean(seed) && enabled,
+    staleTime: 30_000,
+  });
+}
+
 export function useUnits(level: string, enabled = true) {
   return useQuery({
     queryKey: learnerKeys.units(level),
@@ -112,12 +137,13 @@ export function useUnits(level: string, enabled = true) {
 export function useWordsByUnitInfinite(
   level: string,
   unit: string,
+  seed: string,
   enabled = true,
 ) {
   return useInfiniteQuery({
-    queryKey: learnerKeys.wordsByUnit(level, unit),
+    queryKey: learnerKeys.wordsByUnit(level, unit, seed),
     queryFn: ({ pageParam }) =>
-      fetchWordsByUnit({ level, unit, page: pageParam, limit: 20 }),
+      fetchWordsByUnit({ level, unit, seed, page: pageParam, limit: 20 }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
@@ -126,7 +152,7 @@ export function useWordsByUnitInfinite(
       }
       return allPages.length + 1;
     },
-    enabled: Boolean(level) && Boolean(unit) && enabled,
+    enabled: Boolean(level) && Boolean(unit) && Boolean(seed) && enabled,
     staleTime: 30_000,
   });
 }
@@ -163,12 +189,17 @@ export function useToggleWordState() {
 
     onMutate: async ({ wordId, patch }) => {
       await queryClient.cancelQueries({ queryKey: ['words'] });
+      await queryClient.cancelQueries({ queryKey: ['words-feed'] });
       await queryClient.cancelQueries({ queryKey: ['words-by-unit'] });
       await queryClient.cancelQueries({ queryKey: ['me-words'] });
 
       const previousWordQueries = queryClient.getQueriesData<
         InfiniteData<Paginated<Word>>
       >({ queryKey: ['words'] });
+
+      const previousFeedQueries = queryClient.getQueriesData<
+        InfiniteData<Paginated<Word>>
+      >({ queryKey: ['words-feed'] });
 
       const previousUnitWordQueries = queryClient.getQueriesData<
         InfiniteData<Paginated<Word>>
@@ -198,6 +229,10 @@ export function useToggleWordState() {
         patchPages,
       );
       queryClient.setQueriesData<InfiniteData<Paginated<Word>>>(
+        { queryKey: ['words-feed'] },
+        patchPages,
+      );
+      queryClient.setQueriesData<InfiniteData<Paginated<Word>>>(
         { queryKey: ['words-by-unit'] },
         patchPages,
       );
@@ -208,6 +243,7 @@ export function useToggleWordState() {
 
       return {
         previousWordQueries,
+        previousFeedQueries,
         previousUnitWordQueries,
         previousUserWordQueries,
       };
@@ -217,6 +253,11 @@ export function useToggleWordState() {
       hapticNotification('error');
       if (context?.previousWordQueries) {
         for (const [key, data] of context.previousWordQueries) {
+          queryClient.setQueryData(key, data);
+        }
+      }
+      if (context?.previousFeedQueries) {
+        for (const [key, data] of context.previousFeedQueries) {
           queryClient.setQueryData(key, data);
         }
       }
@@ -248,7 +289,7 @@ export function useCreateTest() {
   return useMutation({
     mutationFn: (params: {
       level: string;
-      questions_count: 5 | 10;
+      questions_count: number;
       kind: TestKind;
     }) => createTestSession(params),
   });
@@ -367,6 +408,10 @@ export function useUpdateLearningLanguage() {
       });
       void queryClient.invalidateQueries({
         queryKey: ['words'],
+        refetchType: 'all',
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['words-feed'],
         refetchType: 'all',
       });
       void queryClient.invalidateQueries({ queryKey: ['words-by-unit'] });

@@ -30,13 +30,6 @@ export function SavedPage() {
     return query.data.pages.flatMap((page) => page.items);
   }, [query.data]);
 
-  const handleToggleLearned = (word: Word) => {
-    toggleWordState.mutate({
-      wordId: word.id,
-      patch: { learned: !word.learned },
-    });
-  };
-
   const handleToggleSaved = (word: Word) => {
     toggleWordState.mutate({
       wordId: word.id,
@@ -103,7 +96,6 @@ export function SavedPage() {
                   saved: word.saved ?? tab === 'saved',
                   learned: word.learned ?? tab === 'learned',
                 }}
-                onToggleLearned={handleToggleLearned}
                 onToggleSaved={handleToggleSaved}
               />
             ))}

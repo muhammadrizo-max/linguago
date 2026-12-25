@@ -91,6 +91,8 @@ export const uz = {
     tapToFlipBack: "So'zga qaytish uchun bosing",
     reviewAgain: "Qayta ko'rish",
     iKnow: 'Bilaman',
+    nextShort: 'Keyingisi',
+    nextButton: 'Keyingisi →',
     prevCard: 'Oldingi',
     nextCard: 'Keyingi',
     startUnit: 'Boshlash →',
