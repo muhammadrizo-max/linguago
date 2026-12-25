@@ -100,6 +100,8 @@ export const en: Translations = {
     emptyUnits: 'No units available for this level.',
     sessionDone: 'All words reviewed',
     restartDeck: 'Start over',
+    fallbackLanguageBanner:
+      'Words for this language have not been added yet, showing in English',
   },
 
   profile: {
@@ -119,6 +121,10 @@ export const en: Translations = {
     title: 'Tests',
     subtitle: 'Check your progress with server-graded quizzes',
     selectLevel: 'Select level',
+    testTypeLabel: 'Test type',
+    kindWordToTranslation: 'Word → translation',
+    kindTranslationToWord: 'Translation → word',
+    kindExampleGap: 'Fill in the blank',
     questionCount: 'Questions',
     questionsUnit: 'questions',
     startTest: 'Start test',
@@ -164,7 +170,7 @@ export const en: Translations = {
     lockedMessage: 'This section unlocks with Premium',
     itemsUnit: 'items',
     emptySections: 'No IELTS sections available yet.',
-    emptyItems: 'No items in this section yet.',
+    emptyItems: 'No materials have been added to this section yet',
   },
 
   mentor: {

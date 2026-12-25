@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Check, Lock } from 'lucide-react';
+import { AlertCircle, Check, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { ApiClientError, NETWORK_ERROR_MESSAGE } from '../../api/client';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -16,13 +17,24 @@ import {
 import { useT } from '../../i18n';
 import { hapticImpact, hapticNotification } from '../../lib/telegram';
 import { useToastStore } from '../../store/toastStore';
-import type { TestAnswerInput, TestResult, TestSession } from '../../types';
+import type {
+  TestAnswerInput,
+  TestKind,
+  TestResult,
+  TestSession,
+} from '../../types';
 
 export interface StoredTestResultPayload {
   session: TestSession;
   result: TestResult;
   answers: Record<string, string>;
 }
+
+const TEST_KIND_OPTIONS: TestKind[] = [
+  'word_to_translation',
+  'translation_to_word',
+  'example_gap',
+];
 
 export function TestsPage() {
   const t = useT();
@@ -34,7 +46,9 @@ export function TestsPage() {
   const levels = useMemo(() => levelsQuery.data ?? [], [levelsQuery.data]);
 
   const [selectedLevel, setSelectedLevel] = useState<string>('');
+  const [selectedKind, setSelectedKind] = useState<TestKind>('word_to_translation');
   const [questionCount, setQuestionCount] = useState<5 | 10>(5);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const [session, setSession] = useState<TestSession | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -52,8 +66,33 @@ export function TestsPage() {
 
   const activeLevelObj = levels.find((l) => l.code === resolvedLevel);
 
+  const getKindLabel = (kind: TestKind): string => {
+    switch (kind) {
+      case 'word_to_translation':
+        return t.tests.kindWordToTranslation;
+      case 'translation_to_word':
+        return t.tests.kindTranslationToWord;
+      case 'example_gap':
+        return t.tests.kindExampleGap;
+    }
+  };
+
+  const resolveErrorMessage = (error: unknown): string => {
+    if (error instanceof ApiClientError) {
+      if (error.code === 'NETWORK_ERROR') {
+        return NETWORK_ERROR_MESSAGE;
+      }
+      return error.message || NETWORK_ERROR_MESSAGE;
+    }
+    if (error instanceof Error && error.message.trim()) {
+      return error.message;
+    }
+    return NETWORK_ERROR_MESSAGE;
+  };
+
   const handleStartTest = async () => {
     if (!resolvedLevel) return;
+    setStartError(null);
     if (activeLevelObj?.locked) {
       pushToast('info', t.tests.lockedLevelWarning);
       navigate('/premium');
@@ -64,19 +103,26 @@ export function TestsPage() {
       const created = await createTest.mutateAsync({
         level: resolvedLevel,
         questions_count: questionCount,
+        kind: selectedKind,
       });
       if (created.questions.length === 0) {
         pushToast('info', t.tests.emptyQuestions);
         return;
       }
-      setSession(created);
+      setSession({ ...created, kind: created.kind ?? selectedKind });
       setCurrentIndex(0);
       setAnswers({});
       setSelectedOptionId(null);
       hapticImpact('medium');
     } catch (error) {
       hapticNotification('error');
-      pushToast('error', error instanceof Error ? error.message : t.errorGeneric);
+      const message = resolveErrorMessage(error);
+      if (error instanceof ApiClientError && error.code === 'not_enough_words') {
+        setStartError(message);
+      } else if (error instanceof ApiClientError && error.code === 'NETWORK_ERROR') {
+        setStartError(NETWORK_ERROR_MESSAGE);
+      }
+      pushToast('error', message);
     }
   };
 
@@ -130,7 +176,7 @@ export function TestsPage() {
       });
     } catch (error) {
       hapticNotification('error');
-      pushToast('error', error instanceof Error ? error.message : t.errorGeneric);
+      pushToast('error', resolveErrorMessage(error));
     }
   };
 
@@ -138,6 +184,11 @@ export function TestsPage() {
     const progressPct = Math.round(
       ((currentIndex + 1) / session.questions.length) * 100,
     );
+    const promptText = currentQuestion.prompt || currentQuestion.word;
+    const isGapOrLong =
+      session.kind === 'example_gap' ||
+      promptText.includes('_____') ||
+      promptText.length > 36;
 
     return (
       <div className="max-w-xl mx-auto flex flex-col gap-4">
@@ -157,10 +208,16 @@ export function TestsPage() {
         </div>
 
         <Card className="p-5 flex flex-col gap-2">
-          <h2 className="text-2xl font-bold text-tg-text break-words">
-            {currentQuestion.word}
+          <h2
+            className={`text-tg-text break-words ${
+              isGapOrLong
+                ? 'text-lg sm:text-xl font-semibold leading-relaxed'
+                : 'text-2xl font-bold'
+            }`}
+          >
+            {promptText}
           </h2>
-          {currentQuestion.transcription ? (
+          {currentQuestion.transcription && session.kind !== 'example_gap' ? (
             <p className="text-sm font-mono text-tg-hint">
               {currentQuestion.transcription}
             </p>
@@ -223,7 +280,7 @@ export function TestsPage() {
         </div>
       ) : levelsQuery.isError ? (
         <ErrorState
-          message={levelsQuery.error instanceof Error ? levelsQuery.error.message : undefined}
+          message={resolveErrorMessage(levelsQuery.error)}
           onRetry={() => void levelsQuery.refetch()}
         />
       ) : levels.length === 0 ? (
@@ -244,6 +301,7 @@ export function TestsPage() {
                     onClick={() => {
                       hapticImpact('light');
                       setSelectedLevel(lvl.code);
+                      setStartError(null);
                     }}
                     className={`min-h-[44px] rounded-xl text-sm font-semibold border inline-flex items-center justify-center gap-1.5 transition ${
                       active
@@ -253,6 +311,36 @@ export function TestsPage() {
                   >
                     <span>{lvl.code}</span>
                     {lvl.locked ? <Lock className="w-3.5 h-3.5 opacity-80" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <h2 className="text-sm font-semibold text-tg-text">
+              {t.tests.testTypeLabel}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {TEST_KIND_OPTIONS.map((kind) => {
+                const active = selectedKind === kind;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      hapticImpact('light');
+                      setSelectedKind(kind);
+                      setStartError(null);
+                    }}
+                    className={`min-h-[48px] px-3 rounded-xl text-sm font-semibold border inline-flex items-center justify-center text-center transition ${
+                      active
+                        ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
+                        : 'bg-tg-secondary text-tg-text border-tg-border hover:brightness-110'
+                    }`}
+                  >
+                    {getKindLabel(kind)}
                   </button>
                 );
               })}
@@ -273,6 +361,7 @@ export function TestsPage() {
                     onClick={() => {
                       hapticImpact('light');
                       setQuestionCount(count);
+                      setStartError(null);
                     }}
                     className={`min-h-[48px] rounded-xl text-sm font-semibold border tabular-nums transition ${
                       active
@@ -286,6 +375,16 @@ export function TestsPage() {
               })}
             </div>
           </div>
+
+          {startError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-accent-error/30 bg-accent-error/10 px-3.5 py-3 flex items-start gap-2.5 text-sm text-tg-text"
+            >
+              <AlertCircle className="w-4 h-4 text-accent-error shrink-0 mt-0.5" />
+              <p className="leading-snug">{startError}</p>
+            </div>
+          ) : null}
 
           <Button
             fullWidth

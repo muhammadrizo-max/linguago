@@ -24,6 +24,7 @@ export interface UserProfile {
   joined_at: string | null;
   learned_words: number;
   tests_taken: number;
+  content_language: string | null;
 }
 
 export interface LearningLanguage {
@@ -83,6 +84,11 @@ export interface WordState {
   saved: boolean;
 }
 
+export type TestKind =
+  | 'word_to_translation'
+  | 'translation_to_word'
+  | 'example_gap';
+
 export interface TestOption {
   id: string;
   text: string;
@@ -90,6 +96,7 @@ export interface TestOption {
 
 export interface TestQuestion {
   id: string;
+  prompt: string;
   word: string;
   transcription: string;
   options: TestOption[];
@@ -98,6 +105,7 @@ export interface TestQuestion {
 export interface TestSession {
   test_id: string;
   level: string;
+  kind?: TestKind;
   questions: TestQuestion[];
 }
 
@@ -138,6 +146,7 @@ export interface WeeklyStatPoint {
 export interface IeltsSection {
   id: string;
   title: string;
+  icon: string;
   items: number;
 }
 

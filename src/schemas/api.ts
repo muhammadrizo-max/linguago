@@ -68,6 +68,10 @@ export const userProfileSchema = z.object({
   joined_at: z.string().nullish().transform((v) => v ?? null),
   learned_words: z.number().nullish().transform((v) => v ?? 0),
   tests_taken: z.number().nullish().transform((v) => v ?? 0),
+  content_language: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : null)),
 });
 
 export const learningLanguageSchema = z.object({
@@ -127,21 +131,37 @@ export const wordStateSchema = z.object({
   saved: z.boolean(),
 });
 
+export const testKindSchema = z.enum([
+  'word_to_translation',
+  'translation_to_word',
+  'example_gap',
+]);
+
 export const testOptionSchema = z.object({
   id: z.string(),
   text: z.string(),
 });
 
-export const testQuestionSchema = z.object({
-  id: z.string(),
-  word: z.string(),
-  transcription: z.string().nullish().transform((v) => v ?? ''),
-  options: z.array(testOptionSchema).min(2),
-});
+export const testQuestionSchema = z
+  .object({
+    id: z.string(),
+    prompt: z.string().nullish().transform((v) => v ?? ''),
+    word: z.string().nullish().transform((v) => v ?? ''),
+    transcription: z.string().nullish().transform((v) => v ?? ''),
+    options: z.array(testOptionSchema).min(2),
+  })
+  .transform((q) => ({
+    id: q.id,
+    prompt: q.prompt || q.word,
+    word: q.word || q.prompt,
+    transcription: q.transcription,
+    options: q.options,
+  }));
 
 export const testSessionSchema = z.object({
   test_id: z.string(),
   level: z.string(),
+  kind: testKindSchema.optional(),
   questions: z.array(testQuestionSchema),
 });
 
@@ -179,6 +199,7 @@ export const weeklyStatsSchema = z.array(weeklyStatPointSchema);
 export const ieltsSectionSchema = z.object({
   id: z.string(),
   title: z.string(),
+  icon: z.string().nullish().transform((v) => (v ? v.trim() : '')),
   items: z.number(),
 });
 

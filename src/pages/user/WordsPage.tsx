@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Bookmark,
   BookmarkCheck,
@@ -28,6 +29,7 @@ import { WordsViewSheet } from '../../components/words/WordsViewSheet';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   useLevels,
+  useProfile,
   useToggleWordState,
   useUnits,
   useWordsByUnitInfinite,
@@ -58,8 +60,16 @@ export function WordsPage() {
   const touchStartX = useRef<number | null>(null);
   const speechAvailable = isSpeechSupported();
 
+  const profileQuery = useProfile();
   const levelsQuery = useLevels();
   const levels = useMemo<Level[]>(() => levelsQuery.data ?? [], [levelsQuery.data]);
+
+  const selectedLanguage = (user?.language ?? '').trim().toLowerCase();
+  const contentLanguage = (profileQuery.data?.content_language ?? '').trim().toLowerCase();
+  const isLanguageFallback = Boolean(
+    selectedLanguage && contentLanguage && selectedLanguage !== contentLanguage,
+  );
+  const levelsEmpty = !levelsQuery.isLoading && !levelsQuery.isError && levels.length === 0;
 
   const activeLevelObj = useMemo<Level | undefined>(() => {
     if (levels.length === 0) return undefined;
@@ -254,6 +264,16 @@ export function WordsPage() {
         </Link>
       ) : null}
 
+      {isLanguageFallback && !levelsEmpty ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-3 flex items-start gap-2.5 text-sm text-tg-text"
+        >
+          <AlertCircle className="w-4 h-4 text-accent-warning shrink-0 mt-0.5" />
+          <p className="leading-snug">{t.words.fallbackLanguageBanner}</p>
+        </div>
+      ) : null}
+
       {levelsQuery.isLoading ? (
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {Array.from({ length: 7 }).map((_, i) => (
@@ -265,6 +285,26 @@ export function WordsPage() {
           message={levelsQuery.error instanceof Error ? levelsQuery.error.message : undefined}
           onRetry={() => void levelsQuery.refetch()}
         />
+      ) : levelsEmpty ? (
+        <Card className="p-5 flex flex-col items-center text-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-accent-warning/15 text-accent-warning flex items-center justify-center">
+            <AlertCircle className="w-5 h-5" />
+          </div>
+          <p className="text-sm text-tg-text leading-relaxed max-w-sm">
+            {t.words.fallbackLanguageBanner}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              void profileQuery.refetch();
+              void levelsQuery.refetch();
+            }}
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{t.retry}</span>
+          </Button>
+        </Card>
       ) : (
         <div
           className="flex gap-2 overflow-x-auto no-scrollbar pb-1"

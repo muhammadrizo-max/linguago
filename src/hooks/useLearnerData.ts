@@ -36,6 +36,7 @@ import { useToastStore } from '../store/toastStore';
 import type {
   Paginated,
   TestAnswerInput,
+  TestKind,
   UpdateReminderInput,
   Word,
 } from '../types';
@@ -245,8 +246,11 @@ export function useToggleWordState() {
 
 export function useCreateTest() {
   return useMutation({
-    mutationFn: (params: { level: string; questions_count: 5 | 10 }) =>
-      createTestSession(params),
+    mutationFn: (params: {
+      level: string;
+      questions_count: 5 | 10;
+      kind: TestKind;
+    }) => createTestSession(params),
   });
 }
 
@@ -353,7 +357,18 @@ export function useUpdateLearningLanguage() {
     mutationFn: (languageCode: string) => updateLanguage(languageCode),
     onSuccess: (updatedUser) => {
       setUser(updatedUser);
-      void queryClient.invalidateQueries({ queryKey: ['words'] });
+      void queryClient.invalidateQueries({
+        queryKey: learnerKeys.profile,
+        refetchType: 'all',
+      });
+      void queryClient.invalidateQueries({
+        queryKey: learnerKeys.levels,
+        refetchType: 'all',
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['words'],
+        refetchType: 'all',
+      });
       void queryClient.invalidateQueries({ queryKey: ['words-by-unit'] });
       void queryClient.invalidateQueries({ queryKey: ['units'] });
       hapticNotification('success');

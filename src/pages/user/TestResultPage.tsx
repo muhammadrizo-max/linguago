@@ -43,9 +43,21 @@ export function TestResultPage() {
     result.details.map((detail) => [detail.question_id, detail]),
   );
 
+  const kindLabel =
+    session.kind === 'word_to_translation'
+      ? t.tests.kindWordToTranslation
+      : session.kind === 'translation_to_word'
+        ? t.tests.kindTranslationToWord
+        : session.kind === 'example_gap'
+          ? t.tests.kindExampleGap
+          : '';
+
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
-      <PageHeader title={t.tests.resultTitle} subtitle={session.level} />
+      <PageHeader
+        title={t.tests.resultTitle}
+        subtitle={kindLabel ? `${session.level} · ${kindLabel}` : session.level}
+      />
 
       <div className="grid grid-cols-3 gap-3">
         <Card className="text-center py-4">
@@ -94,7 +106,9 @@ export function TestResultPage() {
                   <p className="text-xs text-tg-hint tabular-nums">
                     {t.tests.questionProgress} {idx + 1}
                   </p>
-                  <p className="text-base font-semibold text-tg-text">{q.word}</p>
+                  <p className="text-base font-semibold text-tg-text break-words">
+                    {q.prompt || q.word}
+                  </p>
                 </div>
                 {isCorrect ? (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-success shrink-0">

@@ -25,6 +25,7 @@ import type {
   Reminder,
   Stats,
   TestAnswerInput,
+  TestKind,
   TestResult,
   TestSession,
   UnitSummary,
@@ -105,6 +106,7 @@ export function fetchUserWords(params: {
 export function createTestSession(params: {
   level: string;
   questions_count: 5 | 10;
+  kind: TestKind;
 }): Promise<TestSession> {
   return apiRequest(API_ENDPOINTS.TESTS, {
     method: 'POST',

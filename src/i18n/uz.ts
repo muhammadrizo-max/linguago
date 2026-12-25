@@ -98,6 +98,8 @@ export const uz = {
     emptyUnits: "Bu daraja uchun bo'limlar topilmadi.",
     sessionDone: "Barcha so'zlar ko'rib chiqildi",
     restartDeck: 'Boshidan boshlash',
+    fallbackLanguageBanner:
+      "Bu til uchun so'zlar hali qo'shilmagan, ingliz tilida ko'rsatilmoqda",
   },
 
   profile: {
@@ -117,6 +119,10 @@ export const uz = {
     title: 'Testlar',
     subtitle: 'Bilimingizni serverda tekshiriladigan testlar bilan sinang',
     selectLevel: 'Darajani tanlang',
+    testTypeLabel: 'Test turi',
+    kindWordToTranslation: "So'z → tarjima",
+    kindTranslationToWord: "Tarjima → so'z",
+    kindExampleGap: "Gap to'ldirish",
     questionCount: 'Savollar soni',
     questionsUnit: 'ta savol',
     startTest: 'Testni boshlash',
@@ -162,7 +168,7 @@ export const uz = {
     lockedMessage: "Bu bo'lim Premium bilan ochiladi",
     itemsUnit: 'ta',
     emptySections: "IELTS bo'limlari hali qo'shilmagan.",
-    emptyItems: "Bu bo'limda hozircha ma'lumot yo'q.",
+    emptyItems: "Bu bo'limga hali material qo'shilmagan",
   },
 
   mentor: {

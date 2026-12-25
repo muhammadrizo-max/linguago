@@ -100,6 +100,8 @@ export const ru: Translations = {
     emptyUnits: 'Для этого уровня разделы не найдены.',
     sessionDone: 'Все слова просмотрены',
     restartDeck: 'Начать сначала',
+    fallbackLanguageBanner:
+      'Слова для этого языка ещё не добавлены, показано на английском',
   },
 
   profile: {
@@ -119,6 +121,10 @@ export const ru: Translations = {
     title: 'Тесты',
     subtitle: 'Проверьте знания с серверной проверкой ответов',
     selectLevel: 'Выберите уровень',
+    testTypeLabel: 'Тип теста',
+    kindWordToTranslation: 'Слово → перевод',
+    kindTranslationToWord: 'Перевод → слово',
+    kindExampleGap: 'Заполнить пропуск',
     questionCount: 'Количество вопросов',
     questionsUnit: 'вопр.',
     startTest: 'Начать тест',
@@ -164,7 +170,7 @@ export const ru: Translations = {
     lockedMessage: 'Этот раздел открывается с Premium',
     itemsUnit: 'шт.',
     emptySections: 'Разделы IELTS пока не добавлены.',
-    emptyItems: 'В этом разделе пока нет материалов.',
+    emptyItems: 'В этот раздел ещё не добавлены материалы',
   },
 
   mentor: {

@@ -27,14 +27,21 @@ export function IeltsSectionPage() {
     return query.data.pages.flatMap((page) => page.items);
   }, [query.data]);
 
-  const titleFromState = (location.state as { title?: string } | null)?.title;
+  const routeState = location.state as
+    | { title?: string; icon?: string; itemsCount?: number }
+    | null;
+  const headerTitle = routeState?.title
+    ? routeState.icon
+      ? `${routeState.icon} ${routeState.title}`
+      : routeState.title
+    : t.ielts.title;
   const isPremiumRequired =
     query.error instanceof ApiClientError &&
     query.error.code === 'premium_required';
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={titleFromState ?? t.ielts.title} />
+      <PageHeader title={headerTitle} />
 
       {query.isLoading ? (
         <CardSkeletonList count={4} />
@@ -47,7 +54,9 @@ export function IeltsSectionPage() {
             <h2 className="text-base font-semibold text-tg-text">
               {t.ielts.lockedMessage}
             </h2>
-            <p className="text-sm text-tg-hint">{query.error.message}</p>
+            {query.error.message ? (
+              <p className="text-sm text-tg-hint">{query.error.message}</p>
+            ) : null}
             <Button onClick={() => navigate('/premium')} className="mt-1">
               {t.words.lockedCta}
             </Button>
