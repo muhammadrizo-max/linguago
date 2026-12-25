@@ -114,6 +114,11 @@ export interface TestAnswerInput {
   option_id: string;
 }
 
+export interface TestAnswerFeedback {
+  is_correct: boolean;
+  correct_option_id: string;
+}
+
 export interface TestResultDetail {
   question_id: string;
   is_correct: boolean;
@@ -185,11 +190,22 @@ export interface PremiumStatus {
   expires_at: string | null;
 }
 
+export interface TeacherTopStudent {
+  user_id: number;
+  full_name: string;
+  username: string;
+  tests_done: number;
+}
+
 export interface TeacherDashboard {
-  students_total: number;
-  active_today: number;
+  total: number;
+  premium: number;
+  today: number;
+  week_new: number;
+  month_new: number;
   tests_published: number;
   avg_accuracy: number;
+  top_students: TeacherTopStudent[];
 }
 
 export interface WordSet {
@@ -215,6 +231,16 @@ export interface AddWordToSetInput {
 }
 
 export interface StudentSummary {
+  user_id: number;
+  full_name: string;
+  username: string;
+  plan: string;
+  words_learned: number;
+  tests_done: number;
+  referred_at: string | null;
+}
+
+export interface StudentProgressProfile {
   id: number;
   telegram_id: number;
   first_name: string;
@@ -237,7 +263,7 @@ export interface RecentStudentTest {
 }
 
 export interface StudentProgress {
-  student: StudentSummary;
+  student: StudentProgressProfile;
   streak_days: number;
   learned_words: number;
   tests_taken: number;
@@ -246,10 +272,12 @@ export interface StudentProgress {
 }
 
 export interface ReferralStats {
-  link: string;
-  clicks: number;
-  joins: number;
-  conversions: number;
+  link: string | null;
+  invited: number;
+  premium: number;
+  today: number;
+  week_new: number;
+  month_new: number;
 }
 
 export interface DraftQuestion {
@@ -258,33 +286,33 @@ export interface DraftQuestion {
   correct_index: number;
 }
 
-export type TeacherTestStatus = 'draft' | 'published';
+export type TeacherTestOrderType = 'random' | 'sequential';
 
 export interface TeacherTest {
   id: string;
-  title: string;
-  level: string;
-  status: TeacherTestStatus;
-  questions_count: number;
-  attempts_count?: number;
-  questions?: DraftQuestion[];
-  created_at?: string;
+  levels: string[];
+  question_count: number;
+  order_type: TeacherTestOrderType;
+  time_per_question: number;
+  sent_count: number;
+  created_at: string | null;
 }
 
 export interface CreateTeacherTestInput {
-  title: string;
-  level: string;
-  questions: DraftQuestion[];
+  levels: string[];
+  question_count: number;
+  order_type: TeacherTestOrderType;
+  time_per_question: number;
 }
 
-export interface TestAttemptSummary {
-  id: string;
+export interface TeacherTestResultRow {
   student_id: number;
-  student_name: string;
-  correct: number;
-  wrong: number;
-  percent: number;
-  completed_at: string;
+  full_name: string;
+  username: string;
+  score: number;
+  total: number;
+  completion_time: number | null;
+  completed_at: string | null;
 }
 
 export interface TeacherSettings {

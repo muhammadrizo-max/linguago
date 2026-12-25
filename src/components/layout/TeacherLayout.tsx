@@ -1,9 +1,8 @@
 import {
   ArrowLeft,
-  BookMarked,
   ClipboardList,
   LayoutDashboard,
-  Menu,
+  Share2,
   Users,
 } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
@@ -15,10 +14,9 @@ export function TeacherLayout() {
 
   const navItems = [
     { to: '/teacher', label: t.nav.teacherDashboard, icon: LayoutDashboard, end: true },
-    { to: '/teacher/word-sets', label: t.nav.teacherWords, icon: BookMarked, end: false },
     { to: '/teacher/students', label: t.nav.teacherStudents, icon: Users, end: false },
+    { to: '/teacher/referral', label: t.nav.teacherReferral, icon: Share2, end: false },
     { to: '/teacher/tests', label: t.nav.teacherTests, icon: ClipboardList, end: false },
-    { to: '/teacher/more', label: t.nav.teacherMore, icon: Menu, end: false },
   ];
 
   return (
@@ -74,7 +72,7 @@ export function TeacherLayout() {
         aria-label="Teacher bottom navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 safe-bottom bg-tg-secondary/95 backdrop-blur-md border-t border-tg-border"
       >
-        <div className="grid grid-cols-5 h-16">
+        <div className="grid grid-cols-4 h-16">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (

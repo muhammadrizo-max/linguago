@@ -26,6 +26,7 @@ import {
   fetchWordsByUnit,
   fetchWordsFeed,
   sendMentorMessage,
+  submitTestAnswer,
   submitTestSession,
   updateReminders,
   updateWordState,
@@ -292,6 +293,18 @@ export function useCreateTest() {
       questions_count: number;
       kind: TestKind;
     }) => createTestSession(params),
+  });
+}
+
+export function useAnswerTestQuestion() {
+  return useMutation({
+    mutationFn: ({
+      testId,
+      answer,
+    }: {
+      testId: string;
+      answer: TestAnswerInput;
+    }) => submitTestAnswer(testId, answer),
   });
 }
 

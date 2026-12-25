@@ -19,8 +19,8 @@ import type {
   TeacherDashboard,
   TeacherSettings,
   TeacherTest,
+  TeacherTestResultRow,
   TestAnswerInput,
-  TestAttemptSummary,
   TestResult,
   TestSession,
   UnitSummary,
@@ -62,6 +62,7 @@ export const API_ENDPOINTS = {
 
   // Tests
   TESTS: '/tests',
+  TEST_ANSWER: (testId: string) => `/tests/${encodeURIComponent(testId)}/answer`,
   TEST_SUBMIT: (testId: string) => `/tests/${encodeURIComponent(testId)}/submit`,
 
   // Status
@@ -158,6 +159,10 @@ export interface ApiContract {
     body: { level: string; questions_count: number; kind: string };
     response: TestSession;
   };
+  'POST /tests/:testId/answer': {
+    body: TestAnswerInput;
+    response: { is_correct: boolean; correct_option_id: string };
+  };
   'POST /tests/:testId/submit': {
     body: { answers: TestAnswerInput[] };
     response: TestResult;
@@ -218,7 +223,7 @@ export interface ApiContract {
     response: void;
   };
   'GET /teacher/students': {
-    query: { q?: string; page?: number };
+    query: { q?: string; page?: number; limit?: number };
     response: Paginated<StudentSummary>;
   };
   'GET /teacher/students/:id/progress': {
@@ -228,26 +233,17 @@ export interface ApiContract {
     response: ReferralStats;
   };
   'GET /teacher/tests': {
-    query: { page?: number };
-    response: Paginated<TeacherTest>;
+    response: TeacherTest[];
   };
   'POST /teacher/tests': {
     body: CreateTeacherTestInput;
     response: TeacherTest;
   };
-  'PUT /teacher/tests/:id': {
-    body: Partial<CreateTeacherTestInput>;
-    response: TeacherTest;
-  };
   'DELETE /teacher/tests/:id': {
     response: void;
   };
-  'POST /teacher/tests/:id/publish': {
-    response: TeacherTest;
-  };
   'GET /teacher/tests/:id/results': {
-    query: { page?: number };
-    response: Paginated<TestAttemptSummary>;
+    response: TeacherTestResultRow[];
   };
   'GET /teacher/settings': {
     response: TeacherSettings;

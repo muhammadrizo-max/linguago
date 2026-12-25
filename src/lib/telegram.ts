@@ -102,8 +102,10 @@ export function openExternalLink(url: string): void {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-export function openTelegramShareLink(url: string, text: string): void {
-  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+export function openTelegramShareLink(url: string, text?: string): void {
+  const shareUrl = text
+    ? `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
+    : `https://t.me/share/url?url=${encodeURIComponent(url)}`;
   const webApp = getWebApp();
   if (webApp?.openTelegramLink) {
     webApp.openTelegramLink(shareUrl);

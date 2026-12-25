@@ -1,13 +1,13 @@
 import {
   paginatedStudentsSchema,
-  paginatedTeacherTestsSchema,
-  paginatedTestAttemptsSchema,
   paginatedWordSetsSchema,
   referralStatsSchema,
   studentProgressSchema,
   teacherDashboardSchema,
   teacherSettingsSchema,
+  teacherTestResultsSchema,
   teacherTestSchema,
+  teacherTestsListSchema,
   wordSchema,
   wordSetSchema,
 } from '../schemas/api';
@@ -22,7 +22,7 @@ import type {
   TeacherDashboard,
   TeacherSettings,
   TeacherTest,
-  TestAttemptSummary,
+  TeacherTestResultRow,
   Word,
   WordSet,
 } from '../types';
@@ -90,9 +90,10 @@ export function deleteWordFromSet(setId: string, wordId: string): Promise<void> 
 export function fetchTeacherStudents(params: {
   q?: string;
   page: number;
+  limit?: number;
 }): Promise<Paginated<StudentSummary>> {
   return apiRequest(API_ENDPOINTS.TEACHER_STUDENTS, {
-    query: { q: params.q ?? '', page: params.page },
+    query: { q: params.q ?? '', page: params.page, limit: params.limit ?? 20 },
     schema: paginatedStudentsSchema,
   });
 }
@@ -109,10 +110,9 @@ export function fetchTeacherReferral(): Promise<ReferralStats> {
   });
 }
 
-export function fetchTeacherTests(page: number): Promise<Paginated<TeacherTest>> {
+export function fetchTeacherTests(): Promise<TeacherTest[]> {
   return apiRequest(API_ENDPOINTS.TEACHER_TESTS, {
-    query: { page },
-    schema: paginatedTeacherTestsSchema,
+    schema: teacherTestsListSchema,
   });
 }
 
@@ -124,37 +124,17 @@ export function createTeacherTest(payload: CreateTeacherTestInput): Promise<Teac
   });
 }
 
-export function updateTeacherTest(
-  id: string,
-  payload: Partial<CreateTeacherTestInput>,
-): Promise<TeacherTest> {
-  return apiRequest(API_ENDPOINTS.TEACHER_TEST(id), {
-    method: 'PUT',
-    body: payload,
-    schema: teacherTestSchema,
-  });
-}
-
 export function deleteTeacherTest(id: string): Promise<void> {
   return apiRequestVoid(API_ENDPOINTS.TEACHER_TEST(id), {
     method: 'DELETE',
   });
 }
 
-export function publishTeacherTest(id: string): Promise<TeacherTest> {
-  return apiRequest(API_ENDPOINTS.TEACHER_TEST_PUBLISH(id), {
-    method: 'POST',
-    schema: teacherTestSchema,
-  });
-}
-
 export function fetchTeacherTestResults(
   testId: string,
-  page: number,
-): Promise<Paginated<TestAttemptSummary>> {
+): Promise<TeacherTestResultRow[]> {
   return apiRequest(API_ENDPOINTS.TEACHER_TEST_RESULTS(testId), {
-    query: { page },
-    schema: paginatedTestAttemptsSchema,
+    schema: teacherTestResultsSchema,
   });
 }
 

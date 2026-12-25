@@ -165,6 +165,11 @@ export const testSessionSchema = z.object({
   questions: z.array(testQuestionSchema),
 });
 
+export const testAnswerFeedbackSchema = z.object({
+  is_correct: z.boolean(),
+  correct_option_id: z.string(),
+});
+
 export const testResultDetailSchema = z.object({
   question_id: z.string(),
   is_correct: z.boolean(),
@@ -243,11 +248,31 @@ export const premiumStatusSchema = z.object({
   expires_at: z.string().nullable(),
 });
 
+export const teacherTopStudentSchema = z.object({
+  user_id: z.number(),
+  full_name: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : '')),
+  username: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim().replace(/^@/, '') : '')),
+  tests_done: z.number().nullish().transform((v) => v ?? 0),
+});
+
 export const teacherDashboardSchema = z.object({
-  students_total: z.number(),
-  active_today: z.number(),
-  tests_published: z.number(),
-  avg_accuracy: z.number(),
+  total: z.number().nullish().transform((v) => v ?? 0),
+  premium: z.number().nullish().transform((v) => v ?? 0),
+  today: z.number().nullish().transform((v) => v ?? 0),
+  week_new: z.number().nullish().transform((v) => v ?? 0),
+  month_new: z.number().nullish().transform((v) => v ?? 0),
+  tests_published: z.number().nullish().transform((v) => v ?? 0),
+  avg_accuracy: z.number().nullish().transform((v) => v ?? 0),
+  top_students: z
+    .array(teacherTopStudentSchema)
+    .nullish()
+    .transform((v) => v ?? []),
 });
 
 export const wordSetSchema = z.object({
@@ -267,6 +292,31 @@ export const paginatedWordSetsSchema = z.object({
 });
 
 export const studentSummarySchema = z.object({
+  user_id: z.number(),
+  full_name: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : '')),
+  username: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim().replace(/^@/, '') : '')),
+  plan: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : 'free')),
+  words_learned: z.number().nullish().transform((v) => v ?? 0),
+  tests_done: z.number().nullish().transform((v) => v ?? 0),
+  referred_at: z.string().nullish().transform((v) => v ?? null),
+});
+
+export const paginatedStudentsSchema = z.object({
+  items: z.array(studentSummarySchema),
+  total: z.number().nullish().transform((v) => v ?? 0),
+  page: z.number().optional(),
+});
+
+export const studentProgressProfileSchema = z.object({
   id: z.number(),
   telegram_id: z.number(),
   first_name: z.string(),
@@ -276,12 +326,6 @@ export const studentSummarySchema = z.object({
   accuracy: z.number(),
   streak_days: z.number(),
   last_active_at: z.string().nullable(),
-});
-
-export const paginatedStudentsSchema = z.object({
-  items: z.array(studentSummarySchema),
-  total: z.number(),
-  page: z.number().optional(),
 });
 
 export const recentStudentTestSchema = z.object({
@@ -295,7 +339,7 @@ export const recentStudentTestSchema = z.object({
 });
 
 export const studentProgressSchema = z.object({
-  student: studentSummarySchema,
+  student: studentProgressProfileSchema,
   streak_days: z.number(),
   learned_words: z.number(),
   tests_taken: z.number(),
@@ -304,69 +348,55 @@ export const studentProgressSchema = z.object({
 });
 
 export const referralStatsSchema = z.object({
-  link: z.string(),
-  clicks: z.number(),
-  joins: z.number(),
-  conversions: z.number(),
+  link: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : null)),
+  invited: z.number().nullish().transform((v) => v ?? 0),
+  premium: z.number().nullish().transform((v) => v ?? 0),
+  today: z.number().nullish().transform((v) => v ?? 0),
+  week_new: z.number().nullish().transform((v) => v ?? 0),
+  month_new: z.number().nullish().transform((v) => v ?? 0),
 });
 
-export const draftQuestionSchema = z
-  .object({
-    word: z.string().trim().min(1).max(60),
-    options: z.tuple([
-      z.string().trim().min(1).max(200),
-      z.string().trim().min(1).max(200),
-      z.string().trim().min(1).max(200),
-      z.string().trim().min(1).max(200),
-    ]),
-    correct_index: z.number().int().min(0).max(3),
-  })
-  .refine(
-    (q) => {
-      const normalized = q.options.map((opt) => opt.toLowerCase());
-      return new Set(normalized).size === 4;
-    },
-    { message: 'Options must be unique' },
-  );
+export const teacherTestOrderTypeSchema = z.enum(['random', 'sequential']);
 
 export const teacherTestFormSchema = z.object({
-  title: z.string().trim().min(1).max(120),
-  level: z.string().trim().min(1).max(20),
-  questions: z.array(draftQuestionSchema).min(1),
+  levels: z.array(z.string().trim().min(1)).min(1),
+  question_count: z.number().int().min(3).max(50),
+  order_type: teacherTestOrderTypeSchema,
+  time_per_question: z.number().int().min(5).max(120),
 });
 
 export const teacherTestSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  level: z.string(),
-  status: z.enum(['draft', 'published']),
-  questions_count: z.number(),
-  attempts_count: z.number().optional(),
-  questions: z.array(draftQuestionSchema).optional(),
-  created_at: z.string().optional(),
+  id: z.union([z.string(), z.number()]).transform(String),
+  levels: z.array(z.string()).nullish().transform((v) => v ?? []),
+  question_count: z.number().nullish().transform((v) => v ?? 0),
+  order_type: teacherTestOrderTypeSchema.catch('random'),
+  time_per_question: z.number().nullish().transform((v) => v ?? 20),
+  sent_count: z.number().nullish().transform((v) => v ?? 0),
+  created_at: z.string().nullish().transform((v) => v ?? null),
 });
 
-export const paginatedTeacherTestsSchema = z.object({
-  items: z.array(teacherTestSchema),
-  total: z.number(),
-  page: z.number().optional(),
-});
+export const teacherTestsListSchema = z.array(teacherTestSchema);
 
-export const testAttemptSummarySchema = z.object({
-  id: z.string(),
+export const teacherTestResultRowSchema = z.object({
   student_id: z.number(),
-  student_name: z.string(),
-  correct: z.number(),
-  wrong: z.number(),
-  percent: z.number(),
-  completed_at: z.string(),
+  full_name: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : '')),
+  username: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim().replace(/^@/, '') : '')),
+  score: z.number().nullish().transform((v) => v ?? 0),
+  total: z.number().nullish().transform((v) => v ?? 0),
+  completion_time: z.number().nullish().transform((v) => v ?? null),
+  completed_at: z.string().nullish().transform((v) => v ?? null),
 });
 
-export const paginatedTestAttemptsSchema = z.object({
-  items: z.array(testAttemptSummarySchema),
-  total: z.number(),
-  page: z.number().optional(),
-});
+export const teacherTestResultsSchema = z.array(teacherTestResultRowSchema);
 
 export const teacherSettingsSchema = z.object({
   display_name: z.string().trim().min(1).max(100),

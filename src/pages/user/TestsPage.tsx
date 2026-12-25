@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Check, Lock } from 'lucide-react';
+import { AlertCircle, Check, Loader2, Lock, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiClientError, NETWORK_ERROR_MESSAGE } from '../../api/client';
@@ -10,6 +10,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
 import {
+  useAnswerTestQuestion,
   useCreateTest,
   useLevels,
   useSubmitTest,
@@ -28,6 +29,12 @@ export interface StoredTestResultPayload {
   session: TestSession;
   result: TestResult;
   answers: Record<string, string>;
+}
+
+interface QuestionFeedback {
+  chosenOptionId: string;
+  isCorrect: boolean;
+  correctOptionId: string;
 }
 
 const TEST_KIND_OPTIONS: TestKind[] = [
@@ -53,9 +60,13 @@ export function TestsPage() {
   const [session, setSession] = useState<TestSession | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [feedbackByQuestion, setFeedbackByQuestion] = useState<
+    Record<string, QuestionFeedback>
+  >({});
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
 
   const createTest = useCreateTest();
+  const answerQuestion = useAnswerTestQuestion();
   const submitTest = useSubmitTest();
 
   const resolvedLevel =
@@ -112,7 +123,8 @@ export function TestsPage() {
       setSession({ ...created, kind: created.kind ?? selectedKind });
       setCurrentIndex(0);
       setAnswers({});
-      setSelectedOptionId(null);
+      setFeedbackByQuestion({});
+      setPendingOptionId(null);
       hapticImpact('medium');
     } catch (error) {
       hapticNotification('error');
@@ -127,33 +139,32 @@ export function TestsPage() {
   };
 
   const currentQuestion = session?.questions[currentIndex];
+  const currentFeedback = currentQuestion
+    ? feedbackByQuestion[currentQuestion.id]
+    : undefined;
   const isLastQuestion = session
     ? currentIndex === session.questions.length - 1
     : false;
 
-  const handleChooseOption = (optionId: string) => {
-    if (!currentQuestion) return;
-    setSelectedOptionId(optionId);
-    setAnswers((prev) => ({
-      ...prev,
-      [currentQuestion.id]: optionId,
-    }));
-    hapticImpact('light');
-  };
-
-  const handleNextOrSubmit = async () => {
-    if (!session || !currentQuestion || !selectedOptionId) return;
-
-    if (!isLastQuestion) {
-      setCurrentIndex((prev) => prev + 1);
-      const nextQ = session.questions[currentIndex + 1];
-      setSelectedOptionId(nextQ ? answers[nextQ.id] ?? null : null);
-      return;
+  const { runningCorrect, runningWrong } = useMemo(() => {
+    let correct = 0;
+    let wrong = 0;
+    for (const item of Object.values(feedbackByQuestion)) {
+      if (item.isCorrect) {
+        correct += 1;
+      } else {
+        wrong += 1;
+      }
     }
+    return { runningCorrect: correct, runningWrong: wrong };
+  }, [feedbackByQuestion]);
+
+  const handleSubmitAll = async (answersMap: Record<string, string>) => {
+    if (!session) return;
 
     const answerPayload: TestAnswerInput[] = session.questions.map((q) => ({
       question_id: q.id,
-      option_id: answers[q.id] ?? '',
+      option_id: answersMap[q.id] ?? '',
     }));
 
     try {
@@ -165,7 +176,7 @@ export function TestsPage() {
       const payload: StoredTestResultPayload = {
         session,
         result,
-        answers,
+        answers: answersMap,
       };
       queryClient.setQueryData(['test-result', session.test_id], payload);
 
@@ -180,6 +191,68 @@ export function TestsPage() {
     }
   };
 
+  const handleChooseOption = async (optionId: string) => {
+    if (!session || !currentQuestion) return;
+    if (currentFeedback || answerQuestion.isPending) return;
+
+    setPendingOptionId(optionId);
+    try {
+      const feedback = await answerQuestion.mutateAsync({
+        testId: session.test_id,
+        answer: {
+          question_id: currentQuestion.id,
+          option_id: optionId,
+        },
+      });
+
+      setAnswers((prev) => ({
+        ...prev,
+        [currentQuestion.id]: optionId,
+      }));
+      setFeedbackByQuestion((prev) => ({
+        ...prev,
+        [currentQuestion.id]: {
+          chosenOptionId: optionId,
+          isCorrect: feedback.is_correct,
+          correctOptionId: feedback.correct_option_id,
+        },
+      }));
+      hapticNotification(feedback.is_correct ? 'success' : 'error');
+    } catch (error) {
+      if (
+        error instanceof ApiClientError &&
+        error.status === 409 &&
+        error.code === 'already_answered'
+      ) {
+        const nextAnswers = { ...answers, [currentQuestion.id]: optionId };
+        setAnswers(nextAnswers);
+        if (!isLastQuestion) {
+          setCurrentIndex((prev) => prev + 1);
+        } else {
+          await handleSubmitAll(nextAnswers);
+        }
+        return;
+      }
+
+      hapticNotification('error');
+      pushToast('error', resolveErrorMessage(error));
+    } finally {
+      setPendingOptionId(null);
+    }
+  };
+
+  const handleNextOrSubmit = async () => {
+    if (!session || !currentQuestion || !currentFeedback) return;
+
+    if (!isLastQuestion) {
+      hapticImpact('light');
+      setCurrentIndex((prev) => prev + 1);
+      return;
+    }
+
+    await handleSubmitAll(answers);
+  };
+
   if (session && currentQuestion) {
     const progressPct = Math.round(
       ((currentIndex + 1) / session.questions.length) * 100,
@@ -189,15 +262,24 @@ export function TestsPage() {
       session.kind === 'example_gap' ||
       promptText.includes('_____') ||
       promptText.length > 36;
+    const optionsLocked = Boolean(currentFeedback) || answerQuestion.isPending;
 
     return (
       <div className="max-w-xl mx-auto flex flex-col gap-4">
-        <div className="flex items-center justify-between text-xs text-tg-hint tabular-nums">
+        <div className="flex items-center justify-between gap-3 text-xs text-tg-hint tabular-nums">
           <span>
-            {session.level} · {t.tests.questionProgress} {currentIndex + 1}/
-            {session.questions.length}
+            {session.level} · {currentIndex + 1} / {session.questions.length}
           </span>
-          <span>{progressPct}%</span>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1 font-semibold text-accent-success">
+              <Check className="w-3.5 h-3.5" />
+              {runningCorrect}
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-accent-error">
+              <X className="w-3.5 h-3.5" />
+              {runningWrong}
+            </span>
+          </div>
         </div>
 
         <div className="h-1.5 w-full rounded-full bg-tg-surface overflow-hidden">
@@ -226,17 +308,50 @@ export function TestsPage() {
 
         <div className="flex flex-col gap-2.5">
           {currentQuestion.options.map((opt, idx) => {
-            const selected = selectedOptionId === opt.id;
+            const isPendingOpt = pendingOptionId === opt.id;
+            const isChosen = currentFeedback?.chosenOptionId === opt.id;
+            const isCorrectOpt = currentFeedback?.correctOptionId === opt.id;
+
+            let optionClasses =
+              'bg-tg-surface border-tg-border text-tg-text hover:brightness-110';
+            let statusIcon = null;
+
+            if (currentFeedback) {
+              if (isChosen && currentFeedback.isCorrect) {
+                optionClasses =
+                  'bg-accent-success/15 border-accent-success text-tg-text';
+                statusIcon = (
+                  <Check className="w-4 h-4 text-accent-success shrink-0" />
+                );
+              } else if (isChosen && !currentFeedback.isCorrect) {
+                optionClasses =
+                  'bg-accent-error/15 border-accent-error text-tg-text';
+                statusIcon = <X className="w-4 h-4 text-accent-error shrink-0" />;
+              } else if (!currentFeedback.isCorrect && isCorrectOpt) {
+                optionClasses =
+                  'bg-accent-success/15 border-accent-success text-tg-text';
+                statusIcon = (
+                  <Check className="w-4 h-4 text-accent-success shrink-0" />
+                );
+              } else {
+                optionClasses =
+                  'bg-tg-surface border-tg-border text-tg-hint opacity-70';
+              }
+            } else if (isPendingOpt) {
+              optionClasses =
+                'bg-accent-primary/15 border-accent-primary text-tg-text';
+              statusIcon = (
+                <Loader2 className="w-4 h-4 text-accent-primary animate-spin shrink-0" />
+              );
+            }
+
             return (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => handleChooseOption(opt.id)}
-                className={`min-h-[52px] w-full rounded-2xl px-4 py-3 text-left text-sm font-medium border flex items-center justify-between gap-3 transition active:scale-[0.99] ${
-                  selected
-                    ? 'bg-accent-primary/15 border-accent-primary text-tg-text'
-                    : 'bg-tg-surface border-tg-border text-tg-text hover:brightness-110'
-                }`}
+                disabled={optionsLocked}
+                onClick={() => void handleChooseOption(opt.id)}
+                className={`min-h-[52px] w-full rounded-2xl px-4 py-3 text-left text-sm font-medium border flex items-center justify-between gap-3 transition disabled:cursor-default ${optionClasses}`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="text-xs font-mono text-tg-hint shrink-0">
@@ -244,26 +359,26 @@ export function TestsPage() {
                   </span>
                   <span className="break-words">{opt.text}</span>
                 </span>
-                {selected ? (
-                  <Check className="w-4 h-4 text-accent-primary shrink-0" />
-                ) : null}
+                {statusIcon}
               </button>
             );
           })}
         </div>
 
-        <Button
-          fullWidth
-          disabled={!selectedOptionId || submitTest.isPending}
-          onClick={() => void handleNextOrSubmit()}
-          className="mt-1"
-        >
-          {submitTest.isPending
-            ? t.loading
-            : isLastQuestion
-              ? t.tests.finishTest
-              : t.tests.nextQuestion}
-        </Button>
+        {currentFeedback ? (
+          <Button
+            fullWidth
+            disabled={submitTest.isPending}
+            onClick={() => void handleNextOrSubmit()}
+            className="mt-1"
+          >
+            {submitTest.isPending
+              ? t.loading
+              : isLastQuestion
+                ? t.tests.finishTest
+                : t.words.nextShort}
+          </Button>
+        ) : null}
       </div>
     );
   }

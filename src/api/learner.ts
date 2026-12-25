@@ -8,6 +8,7 @@ import {
   premiumStatusSchema,
   reminderSchema,
   statsSchema,
+  testAnswerFeedbackSchema,
   testResultSchema,
   testSessionSchema,
   unitSummariesSchema,
@@ -24,6 +25,7 @@ import type {
   PremiumStatus,
   Reminder,
   Stats,
+  TestAnswerFeedback,
   TestAnswerInput,
   TestKind,
   TestResult,
@@ -131,6 +133,17 @@ export function createTestSession(params: {
     method: 'POST',
     body: params,
     schema: testSessionSchema,
+  });
+}
+
+export function submitTestAnswer(
+  testId: string,
+  answer: TestAnswerInput,
+): Promise<TestAnswerFeedback> {
+  return apiRequest(API_ENDPOINTS.TEST_ANSWER(testId), {
+    method: 'POST',
+    body: answer,
+    schema: testAnswerFeedbackSchema,
   });
 }
 

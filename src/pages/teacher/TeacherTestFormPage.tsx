@@ -1,28 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { Input } from '../../components/ui/Input';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useCreateTeacherTest } from '../../hooks/useTeacherData';
 import { useTelegramBackButton } from '../../hooks/useTelegramBackButton';
 import { useTelegramMainButton } from '../../hooks/useTelegramMainButton';
 import { useT } from '../../i18n';
-import { INPUT_LIMITS, sanitizeText } from '../../lib/sanitize';
 import { getTelegramInitData } from '../../lib/telegram';
 import { teacherTestFormSchema } from '../../schemas/api';
-import type { DraftQuestion } from '../../types';
+import type { TeacherTestOrderType } from '../../types';
 
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'IELTS'];
-
-function createEmptyQuestion(): DraftQuestion {
-  return {
-    word: '',
-    options: ['', '', '', ''],
-    correct_index: 0,
-  };
-}
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'IELTS'] as const;
 
 export function TeacherTestFormPage() {
   const t = useT();
@@ -32,52 +22,48 @@ export function TeacherTestFormPage() {
 
   useTelegramBackButton(true, () => navigate('/teacher/tests'));
 
-  const [title, setTitle] = useState('');
-  const [level, setLevel] = useState('A1');
-  const [questions, setQuestions] = useState<DraftQuestion[]>([createEmptyQuestion()]);
+  const [selectedLevels, setSelectedLevels] = useState<string[]>(['A1']);
+  const [questionCount, setQuestionCount] = useState(10);
+  const [orderType, setOrderType] = useState<TeacherTestOrderType>('random');
+  const [timePerQuestion, setTimePerQuestion] = useState(20);
   const [error, setError] = useState<string | null>(null);
 
-  const submitForm = async () => {
-    const cleaned = {
-      title: sanitizeText(title, INPUT_LIMITS.TEST_TITLE_MAX),
-      level,
-      questions: questions.map((q) => ({
-        word: sanitizeText(q.word, INPUT_LIMITS.WORD_MAX),
-        options: [
-          sanitizeText(q.options[0], INPUT_LIMITS.OPTION_MAX),
-          sanitizeText(q.options[1], INPUT_LIMITS.OPTION_MAX),
-          sanitizeText(q.options[2], INPUT_LIMITS.OPTION_MAX),
-          sanitizeText(q.options[3], INPUT_LIMITS.OPTION_MAX),
-        ] as [string, string, string, string],
-        correct_index: q.correct_index,
-      })),
-    };
+  const toggleLevel = (lvl: string) => {
+    setError(null);
+    setSelectedLevels((prev) =>
+      prev.includes(lvl) ? prev.filter((item) => item !== lvl) : [...prev, lvl],
+    );
+  };
 
-    const parsed = teacherTestFormSchema.safeParse(cleaned);
+  const submitForm = async () => {
+    const parsed = teacherTestFormSchema.safeParse({
+      levels: selectedLevels,
+      question_count: questionCount,
+      order_type: orderType,
+      time_per_question: timePerQuestion,
+    });
+
     if (!parsed.success) {
-      const hasMinQuestionsIssue = parsed.error.issues.some(
-        (i) => i.path.length === 1 && i.path[0] === 'questions',
-      );
-      const hasOptionIssue = parsed.error.issues.some(
-        (i) => i.path[0] === 'questions' && i.path.length > 1,
-      );
+      const hasLevelsError = parsed.error.issues.some((i) => i.path[0] === 'levels');
       setError(
-        hasMinQuestionsIssue
-          ? t.teacher.validationMinQuestion
-          : hasOptionIssue
-            ? t.teacher.validationFourOptions
-            : parsed.error.issues[0]?.message ?? t.errorGeneric,
+        hasLevelsError
+          ? t.teacher.selectLevelsError
+          : parsed.error.issues[0]?.message ?? t.errorGeneric,
       );
       return;
     }
 
     setError(null);
-    await createTest.mutateAsync(parsed.data);
-    navigate('/teacher/tests', { replace: true });
+    try {
+      await createTest.mutateAsync(parsed.data);
+      navigate('/teacher/tests', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t.networkError);
+    }
   };
 
   useTelegramMainButton({
-    text: t.save,
+    text: t.create,
     visible: isInsideTelegram,
     loading: createTest.isPending,
     onClick: () => void submitForm(),
@@ -88,130 +74,120 @@ export function TeacherTestFormPage() {
     void submitForm();
   };
 
-  const updateQuestionWord = (index: number, value: string) => {
-    setQuestions((prev) =>
-      prev.map((q, idx) => (idx === index ? { ...q, word: value } : q)),
-    );
-  };
-
-  const updateOption = (qIndex: number, optIndex: number, value: string) => {
-    setQuestions((prev) =>
-      prev.map((q, idx) => {
-        if (idx !== qIndex) return q;
-        const next: [string, string, string, string] = [...q.options];
-        next[optIndex] = value;
-        return { ...q, options: next };
-      }),
-    );
-  };
-
-  const updateCorrectIndex = (qIndex: number, optIndex: number) => {
-    setQuestions((prev) =>
-      prev.map((q, idx) =>
-        idx === qIndex ? { ...q, correct_index: optIndex } : q,
-      ),
-    );
-  };
-
-  const addQuestion = () => {
-    setQuestions((prev) => [...prev, createEmptyQuestion()]);
-  };
-
-  const removeQuestion = (qIndex: number) => {
-    setQuestions((prev) => prev.filter((_, idx) => idx !== qIndex));
-  };
-
   return (
     <form onSubmit={handleFormSubmit} className="flex flex-col gap-4 max-w-2xl">
       <PageHeader title={t.teacher.createTest} />
 
-      <Card className="p-5 flex flex-col gap-3">
-        <Input
-          id="test-title"
-          label={t.teacher.testTitleLabel}
-          maxLength={INPUT_LIMITS.TEST_TITLE_MAX}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-        />
+      <Card className="p-5 flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-tg-hint">{t.teacher.testLevelLabel}</p>
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            {LEVELS.map((lvl) => {
+              const active = selectedLevels.includes(lvl);
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleLevel(lvl)}
+                  className={`min-h-[44px] rounded-xl text-sm font-semibold border transition ${
+                    active
+                      ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
+                      : 'bg-tg-secondary text-tg-text border-tg-border hover:brightness-110'
+                  }`}
+                >
+                  {lvl}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="test-level" className="text-xs font-medium text-tg-hint">
-            {t.teacher.testLevelLabel}
-          </label>
-          <select
-            id="test-level"
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            className="min-h-[44px] rounded-xl bg-tg-secondary border border-tg-border px-3.5 text-sm text-tg-text focus:border-[var(--tg-button)] focus:outline-none"
-          >
-            {LEVELS.map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {lvl}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="teacher-question-count"
+              className="text-xs font-medium text-tg-hint"
+            >
+              {t.tests.questionCount}
+            </label>
+            <span className="text-sm font-semibold text-tg-text tabular-nums">
+              {questionCount} {t.tests.questionsUnit}
+            </span>
+          </div>
+          <input
+            id="teacher-question-count"
+            type="range"
+            min={3}
+            max={50}
+            step={1}
+            value={questionCount}
+            onChange={(e) => setQuestionCount(Number(e.target.value))}
+            className="w-full h-2 rounded-lg appearance-none bg-tg-secondary accent-[var(--tg-button)] cursor-pointer"
+          />
+          <div className="flex justify-between text-[11px] text-tg-hint tabular-nums">
+            <span>3</span>
+            <span>50</span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-tg-hint">{t.teacher.orderLabel}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { value: 'random', label: t.teacher.orderRandom },
+                { value: 'sequential', label: t.teacher.orderSequential },
+              ] as const
+            ).map((opt) => {
+              const active = orderType === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setOrderType(opt.value)}
+                  className={`min-h-[44px] rounded-xl px-3 text-sm font-medium border transition ${
+                    active
+                      ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
+                      : 'bg-tg-secondary text-tg-text border-tg-border hover:brightness-110'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="teacher-time-per-question"
+              className="text-xs font-medium text-tg-hint"
+            >
+              {t.teacher.timePerQuestionLabel}
+            </label>
+            <span className="text-sm font-semibold text-tg-text tabular-nums">
+              {timePerQuestion} {t.teacher.secondsUnit}
+            </span>
+          </div>
+          <input
+            id="teacher-time-per-question"
+            type="range"
+            min={5}
+            max={120}
+            step={1}
+            value={timePerQuestion}
+            onChange={(e) => setTimePerQuestion(Number(e.target.value))}
+            className="w-full h-2 rounded-lg appearance-none bg-tg-secondary accent-[var(--tg-button)] cursor-pointer"
+          />
+          <div className="flex justify-between text-[11px] text-tg-hint tabular-nums">
+            <span>5s</span>
+            <span>120s</span>
+          </div>
         </div>
       </Card>
-
-      <div className="flex flex-col gap-3">
-        {questions.map((q, qIdx) => (
-          <Card key={qIdx} className="p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-tg-text">
-                {t.teacher.questionLabel} {qIdx + 1}
-              </h2>
-              {questions.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => removeQuestion(qIdx)}
-                  aria-label={t.teacher.removeQuestion}
-                  className="min-h-[44px] min-w-[44px] -mr-2 rounded-xl text-accent-error hover:bg-accent-error/15 flex items-center justify-center"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              ) : null}
-            </div>
-
-            <Input
-              id={`q-${qIdx}-word`}
-              label={t.teacher.wordLabel}
-              maxLength={INPUT_LIMITS.WORD_MAX}
-              value={q.word}
-              onChange={(e) => updateQuestionWord(qIdx, e.target.value)}
-              required
-            />
-
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-medium text-tg-hint">
-                {t.teacher.correctOptionLabel}
-              </p>
-              {([0, 1, 2, 3] as const).map((optIdx) => (
-                <div key={optIdx} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name={`correct-${qIdx}`}
-                    checked={q.correct_index === optIdx}
-                    onChange={() => updateCorrectIndex(qIdx, optIdx)}
-                    aria-label={`${t.teacher.correctOptionLabel} ${optIdx + 1}`}
-                    className="w-5 h-5 accent-[#00E676] shrink-0"
-                  />
-                  <input
-                    type="text"
-                    value={q.options[optIdx]}
-                    maxLength={INPUT_LIMITS.OPTION_MAX}
-                    onChange={(e) => updateOption(qIdx, optIdx, e.target.value)}
-                    placeholder={`${t.teacher.optionLabel} ${optIdx + 1}`}
-                    aria-label={`${t.teacher.optionLabel} ${optIdx + 1}`}
-                    required
-                    className="min-h-[44px] flex-1 rounded-xl bg-tg-secondary border border-tg-border px-3.5 text-sm text-tg-text placeholder:text-tg-hint/70 focus:border-[var(--tg-button)] focus:outline-none"
-                  />
-                </div>
-              ))}
-            </div>
-          </Card>
-        ))}
-      </div>
 
       {error ? (
         <p role="alert" className="text-sm text-accent-error">
@@ -219,16 +195,16 @@ export function TeacherTestFormPage() {
         </p>
       ) : null}
 
-      <Button variant="secondary" fullWidth onClick={addQuestion}>
-        <Plus className="w-4 h-4" />
-        <span>{t.teacher.addQuestion}</span>
-      </Button>
-
       {!isInsideTelegram ? (
         <Button type="submit" disabled={createTest.isPending} fullWidth>
-          {createTest.isPending ? t.loading : t.save}
+          {createTest.isPending ? t.loading : t.create}
         </Button>
       ) : null}
+
+      <p className="flex items-center justify-center gap-1.5 text-xs text-tg-hint text-center">
+        <Info className="w-3.5 h-3.5 shrink-0" />
+        <span>{t.teacher.botDeliveryNote}</span>
+      </p>
     </form>
   );
 }

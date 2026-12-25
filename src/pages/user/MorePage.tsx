@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Globe,
   GraduationCap,
+  LayoutDashboard,
   Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -80,6 +81,27 @@ export function MorePage() {
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-tg-hint shrink-0" />
+          </Card>
+        </Link>
+      ) : null}
+
+      {user?.role === 'teacher' ? (
+        <Link to="/teacher">
+          <Card className="min-h-[64px] flex items-center justify-between gap-3 border-accent-purple/40 hover:brightness-110 transition">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-accent-purple bg-accent-purple/15">
+                <LayoutDashboard className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-tg-text truncate">
+                  {t.teacherPanelBtn}
+                </p>
+                <p className="text-xs text-tg-hint truncate">
+                  {t.teacher.teacherPanelSub}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-accent-purple shrink-0" />
           </Card>
         </Link>
       ) : null}

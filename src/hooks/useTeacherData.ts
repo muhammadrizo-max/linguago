@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { NETWORK_ERROR_MESSAGE } from '../api/client';
 import {
   addWordToSet,
   createTeacherTest,
@@ -20,9 +21,7 @@ import {
   fetchTeacherTests,
   fetchTeacherWordSet,
   fetchTeacherWordSets,
-  publishTeacherTest,
   updateTeacherSettings,
-  updateTeacherTest,
   updateTeacherWordSet,
 } from '../api/teacher';
 import { useT } from '../i18n';
@@ -46,6 +45,13 @@ export const teacherKeys = {
   testResults: (id: string) => ['teacher-test-results', id] as const,
   settings: ['teacher-settings'] as const,
 };
+
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.message.trim()) {
+    return err.message;
+  }
+  return NETWORK_ERROR_MESSAGE;
+}
 
 export function useTeacherDashboard() {
   return useQuery({
@@ -94,7 +100,7 @@ export function useCreateWordSet() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
@@ -115,7 +121,7 @@ export function useUpdateWordSet() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
@@ -134,7 +140,7 @@ export function useDeleteWordSet() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
@@ -154,7 +160,7 @@ export function useAddWordToSet(setId: string) {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
@@ -174,7 +180,7 @@ export function useDeleteWordFromSet(setId: string) {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
@@ -182,7 +188,8 @@ export function useDeleteWordFromSet(setId: string) {
 export function useTeacherStudents(q: string) {
   return useInfiniteQuery({
     queryKey: teacherKeys.students(q),
-    queryFn: ({ pageParam }) => fetchTeacherStudents({ q, page: pageParam }),
+    queryFn: ({ pageParam }) =>
+      fetchTeacherStudents({ q, page: pageParam, limit: 20 }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
@@ -213,17 +220,9 @@ export function useTeacherReferral() {
 }
 
 export function useTeacherTests() {
-  return useInfiniteQuery({
+  return useQuery({
     queryKey: teacherKeys.tests,
-    queryFn: ({ pageParam }) => fetchTeacherTests(pageParam),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
-      if (loaded >= lastPage.total || lastPage.items.length === 0) {
-        return undefined;
-      }
-      return allPages.length + 1;
-    },
+    queryFn: fetchTeacherTests,
     staleTime: 30_000,
   });
 }
@@ -243,26 +242,7 @@ export function useCreateTeacherTest() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
-    },
-  });
-}
-
-export function useUpdateTeacherTest(id: string) {
-  const queryClient = useQueryClient();
-  const pushToast = useToastStore((s) => s.push);
-  const t = useT();
-
-  return useMutation({
-    mutationFn: (payload: Partial<CreateTeacherTestInput>) => updateTeacherTest(id, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: teacherKeys.tests });
-      hapticNotification('success');
-      pushToast('success', t.teacher.testSavedToast);
-    },
-    onError: (err) => {
-      hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
@@ -282,43 +262,15 @@ export function useDeleteTeacherTest() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
-    },
-  });
-}
-
-export function usePublishTeacherTest() {
-  const queryClient = useQueryClient();
-  const pushToast = useToastStore((s) => s.push);
-  const t = useT();
-
-  return useMutation({
-    mutationFn: (id: string) => publishTeacherTest(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: teacherKeys.tests });
-      void queryClient.invalidateQueries({ queryKey: teacherKeys.dashboard });
-      hapticNotification('success');
-      pushToast('success', t.teacher.publishedToast);
-    },
-    onError: (err) => {
-      hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }
 
 export function useTeacherTestResults(testId: string) {
-  return useInfiniteQuery({
+  return useQuery({
     queryKey: teacherKeys.testResults(testId),
-    queryFn: ({ pageParam }) => fetchTeacherTestResults(testId, pageParam),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
-      if (loaded >= lastPage.total || lastPage.items.length === 0) {
-        return undefined;
-      }
-      return allPages.length + 1;
-    },
+    queryFn: () => fetchTeacherTestResults(testId),
     enabled: Boolean(testId),
     staleTime: 30_000,
   });
@@ -346,7 +298,7 @@ export function useUpdateTeacherSettings() {
     },
     onError: (err) => {
       hapticNotification('error');
-      pushToast('error', err instanceof Error ? err.message : t.errorGeneric);
+      pushToast('error', getErrorMessage(err));
     },
   });
 }

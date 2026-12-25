@@ -1,60 +1,16 @@
-import {
-  BookMarked,
-  ChevronRight,
-  ClipboardList,
-  Share2,
-  Settings,
-  Users,
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Trophy } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { Skeleton } from '../../components/ui/Skeleton';
+import { CardSkeletonList, Skeleton } from '../../components/ui/Skeleton';
 import { useTeacherDashboard } from '../../hooks/useTeacherData';
 import { useT } from '../../i18n';
 
 export function TeacherDashboardPage() {
   const t = useT();
   const dashboardQuery = useTeacherDashboard();
-
-  const quickLinks = [
-    {
-      to: '/teacher/word-sets',
-      title: t.teacher.wordSetsTitle,
-      subtitle: t.teacher.wordSetsSubtitle,
-      icon: BookMarked,
-      accent: 'text-accent-primary bg-accent-primary/15',
-    },
-    {
-      to: '/teacher/students',
-      title: t.teacher.studentsTitle,
-      subtitle: t.teacher.studentsSubtitle,
-      icon: Users,
-      accent: 'text-accent-success bg-accent-success/15',
-    },
-    {
-      to: '/teacher/tests',
-      title: t.teacher.testsTitle,
-      subtitle: t.teacher.testsSubtitle,
-      icon: ClipboardList,
-      accent: 'text-accent-purple bg-accent-purple/15',
-    },
-    {
-      to: '/teacher/referral',
-      title: t.teacher.referralTitle,
-      subtitle: t.teacher.referralSubtitle,
-      icon: Share2,
-      accent: 'text-accent-warning bg-accent-warning/15',
-    },
-    {
-      to: '/teacher/settings',
-      title: t.teacher.settingsTitle,
-      subtitle: t.teacher.settingsSubtitle,
-      icon: Settings,
-      accent: 'text-tg-hint bg-tg-secondary',
-    },
-  ];
+  const data = dashboardQuery.data;
 
   return (
     <div className="flex flex-col gap-5">
@@ -64,10 +20,13 @@ export function TeacherDashboardPage() {
       />
 
       {dashboardQuery.isLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
-          ))}
+        <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-2xl" />
+            ))}
+          </div>
+          <CardSkeletonList count={4} />
         </div>
       ) : dashboardQuery.isError ? (
         <ErrorState
@@ -78,63 +37,123 @@ export function TeacherDashboardPage() {
           }
           onRetry={() => void dashboardQuery.refetch()}
         />
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Card className="p-4">
-            <p className="text-xs text-tg-hint">{t.teacher.studentsTotal}</p>
-            <p className="text-2xl font-bold text-tg-text tabular-nums mt-1">
-              {dashboardQuery.data?.students_total ?? 0}
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-tg-hint">{t.teacher.activeToday}</p>
-            <p className="text-2xl font-bold text-accent-primary tabular-nums mt-1">
-              {dashboardQuery.data?.active_today ?? 0}
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-tg-hint">{t.teacher.testsPublished}</p>
-            <p className="text-2xl font-bold text-accent-purple tabular-nums mt-1">
-              {dashboardQuery.data?.tests_published ?? 0}
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-tg-hint">{t.teacher.avgAccuracy}</p>
-            <p className="text-2xl font-bold text-accent-success tabular-nums mt-1">
-              {Math.round(dashboardQuery.data?.avg_accuracy ?? 0)}%
-            </p>
-          </Card>
-        </div>
-      )}
+      ) : data ? (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.studentsTotal}</p>
+              <p className="text-2xl font-bold text-tg-text tabular-nums mt-1">
+                {data.total}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.premiumCount}</p>
+              <p className="text-2xl font-bold text-accent-warning tabular-nums mt-1">
+                {data.premium}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.activeToday}</p>
+              <p className="text-2xl font-bold text-accent-primary tabular-nums mt-1">
+                {data.today}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.weekGrowth}</p>
+              <p className="text-2xl font-bold text-accent-success tabular-nums mt-1">
+                +{data.week_new}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.monthGrowth}</p>
+              <p className="text-2xl font-bold text-accent-success tabular-nums mt-1">
+                +{data.month_new}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.testsPublished}</p>
+              <p className="text-2xl font-bold text-accent-purple tabular-nums mt-1">
+                {data.tests_published}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.avgAccuracy}</p>
+              <p className="text-2xl font-bold text-accent-primary tabular-nums mt-1">
+                {Math.round(data.avg_accuracy)}%
+              </p>
+            </Card>
+          </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-tg-text">{t.teacher.quickLinks}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {quickLinks.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link key={item.to} to={item.to}>
-                <Card className="h-full min-h-[68px] flex items-center justify-between gap-3 hover:brightness-110 transition">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.accent}`}
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-accent-warning shrink-0" />
+              <h2 className="text-sm font-semibold text-tg-text">
+                {t.teacher.topStudentsTitle}
+              </h2>
+            </div>
+
+            {data.top_students.length === 0 ? (
+              <EmptyState
+                icon={<Trophy className="w-6 h-6" />}
+                title={t.teacher.topStudentsEmpty}
+              />
+            ) : (
+              <div className="flex flex-col gap-2">
+                {data.top_students.map((student, index) => {
+                  const cleanUsername = student.username?.trim().replace(/^@/, '') ?? '';
+                  const displayName =
+                    student.full_name?.trim() ||
+                    (cleanUsername ? `@${cleanUsername}` : 'Foydalanuvchi');
+                  const showSubUsername = Boolean(
+                    student.full_name?.trim() && cleanUsername,
+                  );
+
+                  return (
+                    <Card
+                      key={student.user_id}
+                      className="min-h-[60px] flex items-center justify-between gap-3"
                     >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-tg-text truncate">
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-tg-hint truncate">{item.subtitle}</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-tg-hint shrink-0" />
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold tabular-nums shrink-0 ${
+                            index === 0
+                              ? 'bg-accent-warning/20 text-accent-warning'
+                              : index === 1
+                                ? 'bg-tg-secondary text-tg-text'
+                                : index === 2
+                                  ? 'bg-accent-primary/15 text-accent-primary'
+                                  : 'bg-tg-secondary/60 text-tg-hint'
+                          }`}
+                        >
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-tg-text truncate">
+                            {displayName}
+                          </p>
+                          {showSubUsername ? (
+                            <p className="text-xs text-tg-hint truncate">
+                              @{cleanUsername}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <p className="text-sm font-bold text-tg-text">
+                          {student.tests_done}
+                        </p>
+                        <p className="text-[11px] text-tg-hint">
+                          {t.teacher.testsDoneLabel}
+                        </p>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }
