@@ -8,6 +8,9 @@ import {
   premiumStatusSchema,
   reminderSchema,
   statsSchema,
+  studentTeacherTestFinishResultSchema,
+  studentTeacherTestSessionSchema,
+  studentTeacherTestsListSchema,
   testAnswerFeedbackSchema,
   testResultSchema,
   testSessionSchema,
@@ -25,6 +28,9 @@ import type {
   PremiumStatus,
   Reminder,
   Stats,
+  StudentTeacherTest,
+  StudentTeacherTestFinishResult,
+  StudentTeacherTestSession,
   TestAnswerFeedback,
   TestAnswerInput,
   TestKind,
@@ -210,4 +216,30 @@ export function fetchPremiumPlans(): Promise<PremiumPlan[]> {
 
 export function fetchPremiumStatus(): Promise<PremiumStatus> {
   return apiRequest(API_ENDPOINTS.ME_PREMIUM, { schema: premiumStatusSchema });
+}
+
+export function fetchStudentTeacherTests(): Promise<StudentTeacherTest[]> {
+  return apiRequest(API_ENDPOINTS.STUDENT_TEACHER_TESTS, {
+    schema: studentTeacherTestsListSchema,
+  });
+}
+
+export function startStudentTeacherTest(
+  id: string,
+): Promise<StudentTeacherTestSession> {
+  return apiRequest(API_ENDPOINTS.STUDENT_TEACHER_TEST_START(id), {
+    method: 'POST',
+    schema: studentTeacherTestSessionSchema,
+  });
+}
+
+export function finishStudentTeacherTest(
+  id: string,
+  payload: { session_token: string; answers: TestAnswerInput[] },
+): Promise<StudentTeacherTestFinishResult> {
+  return apiRequest(API_ENDPOINTS.STUDENT_TEACHER_TEST_FINISH(id), {
+    method: 'POST',
+    body: payload,
+    schema: studentTeacherTestFinishResultSchema,
+  });
 }

@@ -9,7 +9,9 @@ import { CardSkeletonList } from '../../components/ui/Skeleton';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useTeacherStudents } from '../../hooks/useTeacherData';
 import { useT } from '../../i18n';
-import type { StudentSummary } from '../../types';
+import type { StudentSummary, TeacherSegment } from '../../types';
+
+const SEGMENTS: TeacherSegment[] = ['all', 'premium', 'free'];
 
 function formatDate(value: string | null): string {
   if (!value) return '—';
@@ -21,14 +23,26 @@ function formatDate(value: string | null): string {
 export function TeacherStudentsPage() {
   const t = useT();
   const [searchInput, setSearchInput] = useState('');
+  const [segment, setSegment] = useState<TeacherSegment>('all');
   const debouncedQuery = useDebouncedValue(searchInput.trim(), 300);
 
-  const studentsQuery = useTeacherStudents(debouncedQuery);
+  const studentsQuery = useTeacherStudents(debouncedQuery, segment);
 
   const students = useMemo<StudentSummary[]>(() => {
     if (!studentsQuery.data) return [];
     return studentsQuery.data.pages.flatMap((page) => page.items);
   }, [studentsQuery.data]);
+
+  const getSegmentLabel = (seg: TeacherSegment): string => {
+    switch (seg) {
+      case 'all':
+        return t.teacher.segmentAll;
+      case 'premium':
+        return t.teacher.segmentPremium;
+      case 'free':
+        return t.teacher.segmentFree;
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -36,6 +50,27 @@ export function TeacherStudentsPage() {
         title={t.teacher.studentsTitle}
         subtitle={t.teacher.studentsSubtitle}
       />
+
+      <div className="grid grid-cols-3 gap-2 max-w-sm">
+        {SEGMENTS.map((seg) => {
+          const active = segment === seg;
+          return (
+            <button
+              key={seg}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setSegment(seg)}
+              className={`min-h-[44px] rounded-xl text-sm font-semibold border transition ${
+                active
+                  ? 'bg-[var(--tg-button)] text-[var(--tg-button-text)] border-transparent'
+                  : 'bg-tg-surface text-tg-text border-tg-border hover:brightness-110'
+              }`}
+            >
+              {getSegmentLabel(seg)}
+            </button>
+          );
+        })}
+      </div>
 
       <div className="relative max-w-md">
         <Search className="w-4 h-4 text-tg-hint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

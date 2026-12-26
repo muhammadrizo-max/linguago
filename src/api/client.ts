@@ -87,7 +87,7 @@ export function parseAuthResponseSafe(raw: unknown, endpoint: string): AuthRespo
 }
 
 interface RequestOptions<TSchema extends z.ZodTypeAny> {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined>;
   schema?: TSchema;

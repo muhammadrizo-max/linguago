@@ -1,4 +1,5 @@
 import { Copy, Link2, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -6,6 +7,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useTeacherReferral } from '../../hooks/useTeacherData';
+import { useTelegramBackButton } from '../../hooks/useTelegramBackButton';
 import { useT } from '../../i18n';
 import { copyToClipboard } from '../../lib/clipboard';
 import { hapticNotification, openTelegramShareLink } from '../../lib/telegram';
@@ -13,9 +15,12 @@ import { useToastStore } from '../../store/toastStore';
 
 export function TeacherReferralPage() {
   const t = useT();
+  const navigate = useNavigate();
   const pushToast = useToastStore((s) => s.push);
   const referralQuery = useTeacherReferral();
   const data = referralQuery.data;
+
+  useTelegramBackButton(true, () => navigate('/teacher/more'));
 
   const handleCopy = async (link: string) => {
     const ok = await copyToClipboard(link);

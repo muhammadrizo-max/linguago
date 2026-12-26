@@ -19,13 +19,16 @@ import {
   fetchPremiumStatus,
   fetchReminders,
   fetchStats,
+  fetchStudentTeacherTests,
   fetchUnits,
   fetchUserWords,
   fetchWeeklyStats,
   fetchWords,
   fetchWordsByUnit,
   fetchWordsFeed,
+  finishStudentTeacherTest,
   sendMentorMessage,
+  startStudentTeacherTest,
   submitTestAnswer,
   submitTestSession,
   updateReminders,
@@ -60,6 +63,7 @@ export const learnerKeys = {
   reminders: ['me-reminders'] as const,
   premiumPlans: ['premium-plans'] as const,
   premiumStatus: ['me-premium'] as const,
+  studentTeacherTests: ['student-teacher-tests'] as const,
 };
 
 export function useProfile() {
@@ -452,5 +456,40 @@ export function usePremiumStatus() {
     queryKey: learnerKeys.premiumStatus,
     queryFn: fetchPremiumStatus,
     staleTime: 30_000,
+  });
+}
+
+export function useStudentTeacherTests() {
+  return useQuery({
+    queryKey: learnerKeys.studentTeacherTests,
+    queryFn: fetchStudentTeacherTests,
+    staleTime: 30_000,
+  });
+}
+
+export function useStartStudentTeacherTest() {
+  return useMutation({
+    mutationFn: (id: string) => startStudentTeacherTest(id),
+  });
+}
+
+export function useFinishStudentTeacherTest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      session_token,
+      answers,
+    }: {
+      id: string;
+      session_token: string;
+      answers: TestAnswerInput[];
+    }) => finishStudentTeacherTest(id, { session_token, answers }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: learnerKeys.studentTeacherTests });
+      void queryClient.invalidateQueries({ queryKey: learnerKeys.stats });
+      void queryClient.invalidateQueries({ queryKey: learnerKeys.weeklyStats });
+      void queryClient.invalidateQueries({ queryKey: learnerKeys.profile });
+    },
   });
 }

@@ -1,65 +1,58 @@
-import { useState, type FormEvent } from 'react';
+import { Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { Input } from '../../components/ui/Input';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { Textarea } from '../../components/ui/Textarea';
-import {
-  useTeacherSettings,
-  useUpdateTeacherSettings,
-} from '../../hooks/useTeacherData';
+import { useTeacherSettings } from '../../hooks/useTeacherData';
 import { useTelegramBackButton } from '../../hooks/useTelegramBackButton';
-import { useTelegramMainButton } from '../../hooks/useTelegramMainButton';
 import { useT } from '../../i18n';
-import { INPUT_LIMITS, sanitizeText } from '../../lib/sanitize';
-import { getTelegramInitData } from '../../lib/telegram';
-import type { TeacherSettings } from '../../types';
-
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'IELTS'];
 
 export function TeacherSettingsPage() {
   const t = useT();
   const navigate = useNavigate();
   const settingsQuery = useTeacherSettings();
-  const updateSettings = useUpdateTeacherSettings();
-  const isInsideTelegram = Boolean(getTelegramInitData());
 
   useTelegramBackButton(true, () => navigate('/teacher/more'));
 
-  const [draft, setDraft] = useState<Partial<TeacherSettings>>({});
+  const data = settingsQuery.data;
 
-  const displayName = draft.display_name ?? settingsQuery.data?.display_name ?? '';
-  const bio = draft.bio !== undefined ? (draft.bio ?? '') : (settingsQuery.data?.bio ?? '');
-  const defaultLevel = draft.default_level ?? settingsQuery.data?.default_level ?? 'A1';
-  const notificationsEnabled =
-    draft.notifications_enabled ?? settingsQuery.data?.notifications_enabled ?? true;
-
-  const handleSave = () => {
-    updateSettings.mutate(
-      {
-        display_name: sanitizeText(displayName, 100),
-        bio: sanitizeText(bio, INPUT_LIMITS.BIO_MAX) || null,
-        default_level: defaultLevel,
-        notifications_enabled: notificationsEnabled,
-      },
-      { onSuccess: () => setDraft({}) },
-    );
-  };
-
-  useTelegramMainButton({
-    text: t.save,
-    visible: isInsideTelegram && !settingsQuery.isLoading && !settingsQuery.isError,
-    loading: updateSettings.isPending,
-    onClick: handleSave,
-  });
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    handleSave();
-  };
+  const rows: Array<{ label: string; value: string }> = [];
+  if (data) {
+    if (data.display_name) {
+      rows.push({ label: t.teacher.displayName, value: data.display_name });
+    }
+    if (data.username) {
+      rows.push({ label: 'Username', value: `@${data.username}` });
+    }
+    if (data.bio) {
+      rows.push({ label: t.teacher.bioLabel, value: data.bio });
+    }
+    if (data.default_level) {
+      rows.push({ label: t.teacher.defaultLevel, value: data.default_level });
+    }
+    if (data.commission_percent != null) {
+      rows.push({
+        label: t.teacher.commissionLabel,
+        value: `${data.commission_percent}%`,
+      });
+    }
+    if (data.referral_code) {
+      rows.push({ label: t.teacher.referralCodeLabel, value: data.referral_code });
+    }
+    if (data.notifications_enabled != null) {
+      rows.push({
+        label: t.teacher.notificationsLabel,
+        value: data.notifications_enabled
+          ? t.teacher.enabledText
+          : t.teacher.disabledText,
+      });
+    }
+    for (const extraItem of data.extra) {
+      rows.push({ label: extraItem.key, value: extraItem.value });
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4 max-w-xl">
@@ -69,7 +62,7 @@ export function TeacherSettingsPage() {
       />
 
       {settingsQuery.isLoading ? (
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-56 rounded-2xl" />
       ) : settingsQuery.isError ? (
         <ErrorState
           message={
@@ -79,93 +72,34 @@ export function TeacherSettingsPage() {
           }
           onRetry={() => void settingsQuery.refetch()}
         />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<Lock className="w-6 h-6" />}
+          title={t.teacher.settingsEmpty}
+        />
       ) : (
-        <Card className="p-5">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <Input
-              id="teacher-display-name"
-              label={t.teacher.displayName}
-              maxLength={100}
-              value={displayName}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, display_name: e.target.value }))
-              }
-              required
-            />
-
-            <Textarea
-              id="teacher-bio"
-              rows={3}
-              label={t.teacher.bioLabel}
-              maxLength={INPUT_LIMITS.BIO_MAX}
-              value={bio}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, bio: e.target.value }))
-              }
-            />
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="teacher-default-level"
-                className="text-xs font-medium text-tg-hint"
+        <>
+          <Card className="p-0 divide-y divide-tg-border overflow-hidden">
+            {rows.map((row) => (
+              <div
+                key={row.label}
+                className="px-4 py-3.5 flex items-start justify-between gap-4"
               >
-                {t.teacher.defaultLevel}
-              </label>
-              <select
-                id="teacher-default-level"
-                value={defaultLevel}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, default_level: e.target.value }))
-                }
-                className="min-h-[44px] rounded-xl bg-tg-secondary border border-tg-border px-3.5 text-sm text-tg-text focus:border-[var(--tg-button)] focus:outline-none"
-              >
-                {LEVELS.map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {lvl}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 border-t border-tg-border pt-4">
-              <div>
-                <p className="text-sm font-semibold text-tg-text">
-                  {t.teacher.notificationsLabel}
-                </p>
-                <p className="text-xs text-tg-hint mt-0.5">
-                  {t.teacher.notificationsSub}
-                </p>
+                <span className="text-xs font-medium text-tg-hint shrink-0">
+                  {row.label}
+                </span>
+                <span className="text-sm font-semibold text-tg-text text-right break-words">
+                  {row.value}
+                </span>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={notificationsEnabled}
-                aria-label={t.teacher.notificationsLabel}
-                onClick={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    notifications_enabled: !notificationsEnabled,
-                  }))
-                }
-                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                  notificationsEnabled ? 'bg-[var(--tg-button)]' : 'bg-tg-border'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
-                    notificationsEnabled ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
+            ))}
+          </Card>
 
-            {!isInsideTelegram ? (
-              <Button type="submit" disabled={updateSettings.isPending} fullWidth>
-                {updateSettings.isPending ? t.loading : t.save}
-              </Button>
-            ) : null}
-          </form>
-        </Card>
+          <p className="flex items-center gap-1.5 text-xs text-tg-hint">
+            <Lock className="w-3.5 h-3.5 shrink-0" />
+            <span>{t.teacher.settingsReadOnlyNote}</span>
+          </p>
+        </>
       )}
     </div>
   );

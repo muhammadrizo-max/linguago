@@ -1,4 +1,4 @@
-import { ChevronRight, Settings, Share2 } from 'lucide-react';
+import { ChevronRight, Megaphone, Settings, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -16,11 +16,18 @@ export function TeacherMorePage() {
       accent: 'text-accent-warning bg-accent-warning/15',
     },
     {
+      to: '/teacher/broadcasts',
+      title: t.more.broadcasts,
+      subtitle: t.more.broadcastsSub,
+      icon: Megaphone,
+      accent: 'text-accent-primary bg-accent-primary/15',
+    },
+    {
       to: '/teacher/settings',
       title: t.more.settings,
       subtitle: t.more.settingsSub,
       icon: Settings,
-      accent: 'text-accent-primary bg-accent-primary/15',
+      accent: 'text-accent-purple bg-accent-purple/15',
     },
   ];
 

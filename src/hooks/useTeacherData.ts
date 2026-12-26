@@ -7,21 +7,26 @@ import {
 import { NETWORK_ERROR_MESSAGE } from '../api/client';
 import {
   addWordToSet,
+  createTeacherBroadcast,
   createTeacherTest,
   createTeacherWordSet,
   deleteTeacherTest,
   deleteTeacherWordSet,
   deleteWordFromSet,
   fetchStudentProgress,
+  fetchTeacherBroadcasts,
   fetchTeacherDashboard,
   fetchTeacherReferral,
   fetchTeacherSettings,
   fetchTeacherStudents,
   fetchTeacherTestResults,
+  fetchTeacherTestStats,
   fetchTeacherTests,
+  fetchTeacherWordEdits,
   fetchTeacherWordSet,
   fetchTeacherWordSets,
-  updateTeacherSettings,
+  fetchTeacherWords,
+  patchTeacherWord,
   updateTeacherWordSet,
 } from '../api/teacher';
 import { useT } from '../i18n';
@@ -29,19 +34,27 @@ import { hapticNotification } from '../lib/telegram';
 import { useToastStore } from '../store/toastStore';
 import type {
   AddWordToSetInput,
+  CreateBroadcastInput,
   CreateTeacherTestInput,
   CreateWordSetInput,
-  TeacherSettings,
+  TeacherSegment,
+  TeacherWordField,
 } from '../types';
 
 export const teacherKeys = {
   dashboard: ['teacher-dashboard'] as const,
   wordSets: ['teacher-word-sets'] as const,
   wordSet: (id: string) => ['teacher-word-set', id] as const,
-  students: (q: string) => ['teacher-students', q] as const,
-  studentProgress: (id: string | number) => ['teacher-student-progress', String(id)] as const,
+  words: (level: string, q: string) => ['teacher-words', level, q] as const,
+  wordEdits: ['teacher-word-edits'] as const,
+  broadcasts: ['teacher-broadcasts'] as const,
+  students: (q: string, segment: TeacherSegment) =>
+    ['teacher-students', q, segment] as const,
+  studentProgress: (id: string | number) =>
+    ['teacher-student-progress', String(id)] as const,
   referral: ['teacher-referral'] as const,
   tests: ['teacher-tests'] as const,
+  testStats: (id: string) => ['teacher-test-stats', id] as const,
   testResults: (id: string) => ['teacher-test-results', id] as const,
   settings: ['teacher-settings'] as const,
 };
@@ -185,11 +198,11 @@ export function useDeleteWordFromSet(setId: string) {
   });
 }
 
-export function useTeacherStudents(q: string) {
+export function useTeacherStudents(q: string, segment: TeacherSegment) {
   return useInfiniteQuery({
-    queryKey: teacherKeys.students(q),
+    queryKey: teacherKeys.students(q, segment),
     queryFn: ({ pageParam }) =>
-      fetchTeacherStudents({ q, page: pageParam, limit: 20 }),
+      fetchTeacherStudents({ q, segment, page: pageParam, limit: 20 }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
@@ -216,6 +229,88 @@ export function useTeacherReferral() {
     queryKey: teacherKeys.referral,
     queryFn: fetchTeacherReferral,
     staleTime: 30_000,
+  });
+}
+
+export function useTeacherBroadcasts() {
+  return useQuery({
+    queryKey: teacherKeys.broadcasts,
+    queryFn: fetchTeacherBroadcasts,
+    staleTime: 15_000,
+  });
+}
+
+export function useCreateTeacherBroadcast() {
+  const queryClient = useQueryClient();
+  const pushToast = useToastStore((s) => s.push);
+  const t = useT();
+
+  return useMutation({
+    mutationFn: (payload: CreateBroadcastInput) => createTeacherBroadcast(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: teacherKeys.broadcasts });
+      hapticNotification('success');
+      pushToast('success', t.teacher.broadcastQueuedToast);
+    },
+    onError: (err) => {
+      hapticNotification('error');
+      pushToast('error', getErrorMessage(err));
+    },
+  });
+}
+
+export function useTeacherWords(level: string, q: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: teacherKeys.words(level, q),
+    queryFn: ({ pageParam }) =>
+      fetchTeacherWords({ level, q, page: pageParam, limit: 20 }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
+      if (loaded >= lastPage.total || lastPage.items.length === 0) {
+        return undefined;
+      }
+      return allPages.length + 1;
+    },
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function usePatchTeacherWord() {
+  const queryClient = useQueryClient();
+  const pushToast = useToastStore((s) => s.push);
+  const t = useT();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      field,
+      value,
+    }: {
+      id: string;
+      field: TeacherWordField;
+      value: string;
+    }) => patchTeacherWord(id, { field, value }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['teacher-words'] });
+      void queryClient.invalidateQueries({ queryKey: teacherKeys.wordEdits });
+      hapticNotification('success');
+      pushToast('success', t.teacher.wordEditSavedToast);
+    },
+    onError: (err) => {
+      hapticNotification('error');
+      pushToast('error', getErrorMessage(err));
+    },
+  });
+}
+
+export function useTeacherWordEdits(enabled = true) {
+  return useQuery({
+    queryKey: teacherKeys.wordEdits,
+    queryFn: fetchTeacherWordEdits,
+    enabled,
+    staleTime: 15_000,
   });
 }
 
@@ -267,6 +362,15 @@ export function useDeleteTeacherTest() {
   });
 }
 
+export function useTeacherTestStats(testId: string) {
+  return useQuery({
+    queryKey: teacherKeys.testStats(testId),
+    queryFn: () => fetchTeacherTestStats(testId),
+    enabled: Boolean(testId),
+    staleTime: 30_000,
+  });
+}
+
 export function useTeacherTestResults(testId: string) {
   return useQuery({
     queryKey: teacherKeys.testResults(testId),
@@ -281,24 +385,5 @@ export function useTeacherSettings() {
     queryKey: teacherKeys.settings,
     queryFn: fetchTeacherSettings,
     staleTime: 60_000,
-  });
-}
-
-export function useUpdateTeacherSettings() {
-  const queryClient = useQueryClient();
-  const pushToast = useToastStore((s) => s.push);
-  const t = useT();
-
-  return useMutation({
-    mutationFn: (payload: Partial<TeacherSettings>) => updateTeacherSettings(payload),
-    onSuccess: (data) => {
-      queryClient.setQueryData(teacherKeys.settings, data);
-      hapticNotification('success');
-      pushToast('success', t.teacher.settingsSaved);
-    },
-    onError: (err) => {
-      hapticNotification('error');
-      pushToast('error', getErrorMessage(err));
-    },
   });
 }

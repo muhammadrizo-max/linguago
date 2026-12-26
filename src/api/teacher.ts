@@ -1,28 +1,41 @@
 import {
+  createBroadcastResultSchema,
   paginatedStudentsSchema,
+  paginatedTeacherWordsSchema,
   paginatedWordSetsSchema,
   referralStatsSchema,
   studentProgressSchema,
+  teacherBroadcastsResponseSchema,
   teacherDashboardSchema,
   teacherSettingsSchema,
   teacherTestResultsSchema,
   teacherTestSchema,
+  teacherTestStatsSchema,
   teacherTestsListSchema,
+  teacherWordEditsListSchema,
   wordSchema,
   wordSetSchema,
 } from '../schemas/api';
 import type {
   AddWordToSetInput,
+  CreateBroadcastInput,
+  CreateBroadcastResult,
   CreateTeacherTestInput,
   CreateWordSetInput,
   Paginated,
   ReferralStats,
   StudentProgress,
   StudentSummary,
+  TeacherBroadcastsResponse,
   TeacherDashboard,
+  TeacherSegment,
   TeacherSettings,
   TeacherTest,
   TeacherTestResultRow,
+  TeacherTestStats,
+  TeacherWord,
+  TeacherWordEdit,
+  TeacherWordField,
   Word,
   WordSet,
 } from '../types';
@@ -89,11 +102,17 @@ export function deleteWordFromSet(setId: string, wordId: string): Promise<void> 
 
 export function fetchTeacherStudents(params: {
   q?: string;
+  segment: TeacherSegment;
   page: number;
   limit?: number;
 }): Promise<Paginated<StudentSummary>> {
   return apiRequest(API_ENDPOINTS.TEACHER_STUDENTS, {
-    query: { q: params.q ?? '', page: params.page, limit: params.limit ?? 20 },
+    query: {
+      q: params.q ?? '',
+      segment: params.segment,
+      page: params.page,
+      limit: params.limit ?? 20,
+    },
     schema: paginatedStudentsSchema,
   });
 }
@@ -107,6 +126,55 @@ export function fetchStudentProgress(id: string | number): Promise<StudentProgre
 export function fetchTeacherReferral(): Promise<ReferralStats> {
   return apiRequest(API_ENDPOINTS.TEACHER_REFERRAL, {
     schema: referralStatsSchema,
+  });
+}
+
+export function fetchTeacherBroadcasts(): Promise<TeacherBroadcastsResponse> {
+  return apiRequest(API_ENDPOINTS.TEACHER_BROADCASTS, {
+    schema: teacherBroadcastsResponseSchema,
+  });
+}
+
+export function createTeacherBroadcast(
+  payload: CreateBroadcastInput,
+): Promise<CreateBroadcastResult> {
+  return apiRequest(API_ENDPOINTS.TEACHER_BROADCASTS, {
+    method: 'POST',
+    body: payload,
+    schema: createBroadcastResultSchema,
+  });
+}
+
+export function fetchTeacherWords(params: {
+  level?: string;
+  q?: string;
+  page: number;
+  limit?: number;
+}): Promise<Paginated<TeacherWord>> {
+  return apiRequest(API_ENDPOINTS.TEACHER_WORDS, {
+    query: {
+      level: params.level || undefined,
+      q: params.q || undefined,
+      page: params.page,
+      limit: params.limit ?? 20,
+    },
+    schema: paginatedTeacherWordsSchema,
+  });
+}
+
+export function patchTeacherWord(
+  id: string,
+  payload: { field: TeacherWordField; value: string },
+): Promise<void> {
+  return apiRequestVoid(API_ENDPOINTS.TEACHER_WORD(id), {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export function fetchTeacherWordEdits(): Promise<TeacherWordEdit[]> {
+  return apiRequest(API_ENDPOINTS.TEACHER_WORD_EDITS, {
+    schema: teacherWordEditsListSchema,
   });
 }
 
@@ -130,6 +198,12 @@ export function deleteTeacherTest(id: string): Promise<void> {
   });
 }
 
+export function fetchTeacherTestStats(testId: string): Promise<TeacherTestStats> {
+  return apiRequest(API_ENDPOINTS.TEACHER_TEST_STATS(testId), {
+    schema: teacherTestStatsSchema,
+  });
+}
+
 export function fetchTeacherTestResults(
   testId: string,
 ): Promise<TeacherTestResultRow[]> {
@@ -140,16 +214,6 @@ export function fetchTeacherTestResults(
 
 export function fetchTeacherSettings(): Promise<TeacherSettings> {
   return apiRequest(API_ENDPOINTS.TEACHER_SETTINGS, {
-    schema: teacherSettingsSchema,
-  });
-}
-
-export function updateTeacherSettings(
-  payload: Partial<TeacherSettings>,
-): Promise<TeacherSettings> {
-  return apiRequest(API_ENDPOINTS.TEACHER_SETTINGS, {
-    method: 'PUT',
-    body: payload,
     schema: teacherSettingsSchema,
   });
 }

@@ -1,6 +1,8 @@
 import type {
   AddWordToSetInput,
   AuthResponse,
+  CreateBroadcastInput,
+  CreateBroadcastResult,
   CreateTeacherTestInput,
   CreateWordSetInput,
   IeltsItem,
@@ -16,10 +18,19 @@ import type {
   Stats,
   StudentProgress,
   StudentSummary,
+  StudentTeacherTest,
+  StudentTeacherTestFinishResult,
+  StudentTeacherTestSession,
+  TeacherBroadcastsResponse,
   TeacherDashboard,
+  TeacherSegment,
   TeacherSettings,
   TeacherTest,
   TeacherTestResultRow,
+  TeacherTestStats,
+  TeacherWord,
+  TeacherWordEdit,
+  TeacherWordField,
   TestAnswerInput,
   TestResult,
   TestSession,
@@ -65,6 +76,13 @@ export const API_ENDPOINTS = {
   TEST_ANSWER: (testId: string) => `/tests/${encodeURIComponent(testId)}/answer`,
   TEST_SUBMIT: (testId: string) => `/tests/${encodeURIComponent(testId)}/submit`,
 
+  // Student teacher-tests
+  STUDENT_TEACHER_TESTS: '/student/teacher-tests',
+  STUDENT_TEACHER_TEST_START: (id: string) =>
+    `/student/teacher-tests/${encodeURIComponent(id)}/start`,
+  STUDENT_TEACHER_TEST_FINISH: (id: string) =>
+    `/student/teacher-tests/${encodeURIComponent(id)}/finish`,
+
   // Status
   ME_STATS: '/me/stats',
   ME_STATS_WEEKLY: '/me/stats/weekly',
@@ -91,6 +109,10 @@ export const API_ENDPOINTS = {
   TEACHER_WORD_SET_WORDS: (id: string) => `/teacher/word-sets/${encodeURIComponent(id)}/words`,
   TEACHER_WORD_SET_WORD: (id: string, wordId: string) =>
     `/teacher/word-sets/${encodeURIComponent(id)}/words/${encodeURIComponent(wordId)}`,
+  TEACHER_WORDS: '/teacher/words',
+  TEACHER_WORD: (id: string) => `/teacher/words/${encodeURIComponent(id)}`,
+  TEACHER_WORD_EDITS: '/teacher/word-edits',
+  TEACHER_BROADCASTS: '/teacher/broadcasts',
   TEACHER_STUDENTS: '/teacher/students',
   TEACHER_STUDENT_PROGRESS: (id: string | number) =>
     `/teacher/students/${encodeURIComponent(String(id))}/progress`,
@@ -98,6 +120,7 @@ export const API_ENDPOINTS = {
   TEACHER_TESTS: '/teacher/tests',
   TEACHER_TEST: (id: string) => `/teacher/tests/${encodeURIComponent(id)}`,
   TEACHER_TEST_PUBLISH: (id: string) => `/teacher/tests/${encodeURIComponent(id)}/publish`,
+  TEACHER_TEST_STATS: (id: string) => `/teacher/tests/${encodeURIComponent(id)}/stats`,
   TEACHER_TEST_RESULTS: (id: string) => `/teacher/tests/${encodeURIComponent(id)}/results`,
   TEACHER_SETTINGS: '/teacher/settings',
 } as const;
@@ -223,7 +246,7 @@ export interface ApiContract {
     response: void;
   };
   'GET /teacher/students': {
-    query: { q?: string; page?: number; limit?: number };
+    query: { q?: string; segment?: TeacherSegment; page?: number; limit?: number };
     response: Paginated<StudentSummary>;
   };
   'GET /teacher/students/:id/progress': {
@@ -231,6 +254,24 @@ export interface ApiContract {
   };
   'GET /teacher/referral': {
     response: ReferralStats;
+  };
+  'GET /teacher/broadcasts': {
+    response: TeacherBroadcastsResponse;
+  };
+  'POST /teacher/broadcasts': {
+    body: CreateBroadcastInput;
+    response: CreateBroadcastResult;
+  };
+  'GET /teacher/words': {
+    query: { level?: string; q?: string; page?: number; limit?: number };
+    response: Paginated<TeacherWord>;
+  };
+  'PATCH /teacher/words/:id': {
+    body: { field: TeacherWordField; value: string };
+    response: void;
+  };
+  'GET /teacher/word-edits': {
+    response: TeacherWordEdit[];
   };
   'GET /teacher/tests': {
     response: TeacherTest[];
@@ -242,14 +283,23 @@ export interface ApiContract {
   'DELETE /teacher/tests/:id': {
     response: void;
   };
+  'GET /teacher/tests/:id/stats': {
+    response: TeacherTestStats;
+  };
   'GET /teacher/tests/:id/results': {
     response: TeacherTestResultRow[];
   };
   'GET /teacher/settings': {
     response: TeacherSettings;
   };
-  'PUT /teacher/settings': {
-    body: Partial<TeacherSettings>;
-    response: TeacherSettings;
+  'GET /student/teacher-tests': {
+    response: StudentTeacherTest[];
+  };
+  'POST /student/teacher-tests/:id/start': {
+    response: StudentTeacherTestSession;
+  };
+  'POST /student/teacher-tests/:id/finish': {
+    body: { session_token: string; answers: TestAnswerInput[] };
+    response: StudentTeacherTestFinishResult;
   };
 }

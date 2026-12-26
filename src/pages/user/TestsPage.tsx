@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Check, Loader2, Lock, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  Loader2,
+  Lock,
+  X,
+} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiClientError, NETWORK_ERROR_MESSAGE } from '../../api/client';
 import { Button } from '../../components/ui/Button';
@@ -13,6 +22,7 @@ import {
   useAnswerTestQuestion,
   useCreateTest,
   useLevels,
+  useStudentTeacherTests,
   useSubmitTest,
 } from '../../hooks/useLearnerData';
 import { useT } from '../../i18n';
@@ -50,7 +60,9 @@ export function TestsPage() {
   const pushToast = useToastStore((s) => s.push);
 
   const levelsQuery = useLevels();
+  const teacherTestsQuery = useStudentTeacherTests();
   const levels = useMemo(() => levelsQuery.data ?? [], [levelsQuery.data]);
+  const teacherTests = teacherTestsQuery.data ?? [];
 
   const [selectedLevel, setSelectedLevel] = useState<string>('');
   const [selectedKind, setSelectedKind] = useState<TestKind>('word_to_translation');
@@ -511,6 +523,59 @@ export function TestsPage() {
           </Button>
         </Card>
       )}
+
+      <section className="flex flex-col gap-3 pt-2">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="w-4 h-4 text-accent-purple shrink-0" />
+          <h2 className="text-sm font-semibold text-tg-text">
+            {t.tests.teacherTestsSection}
+          </h2>
+        </div>
+
+        {teacherTestsQuery.isLoading ? (
+          <div className="flex flex-col gap-2.5">
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+          </div>
+        ) : teacherTestsQuery.isError ? (
+          <ErrorState
+            message={resolveErrorMessage(teacherTestsQuery.error)}
+            onRetry={() => void teacherTestsQuery.refetch()}
+          />
+        ) : teacherTests.length === 0 ? (
+          <EmptyState
+            icon={<ClipboardList className="w-6 h-6" />}
+            title={t.tests.teacherTestsEmpty}
+          />
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {teacherTests.map((test) => (
+              <Link
+                key={test.id}
+                to={`/tests/teacher/${encodeURIComponent(test.id)}`}
+              >
+                <Card className="min-h-[68px] flex items-center justify-between gap-3 hover:brightness-110 transition">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-tg-text truncate">
+                      {test.levels.length > 0 ? test.levels.join(', ') : t.tests.title}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-tg-hint mt-1 tabular-nums">
+                      <span>
+                        {test.question_count} {t.tests.questionsUnit}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        {test.time_per_question}s
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-accent-purple shrink-0" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

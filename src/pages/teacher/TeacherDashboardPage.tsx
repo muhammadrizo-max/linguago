@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react';
+import { Trophy, Wallet } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -6,6 +6,10 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { CardSkeletonList, Skeleton } from '../../components/ui/Skeleton';
 import { useTeacherDashboard } from '../../hooks/useTeacherData';
 import { useT } from '../../i18n';
+
+function formatMoney(amount: number): string {
+  return new Intl.NumberFormat('uz-UZ').format(amount);
+}
 
 export function TeacherDashboardPage() {
   const t = useT();
@@ -21,9 +25,14 @@ export function TeacherDashboardPage() {
 
       {dashboardQuery.isLoading ? (
         <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={`fin-${i}`} className="h-24 rounded-2xl" />
+            ))}
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <Skeleton key={i} className="h-24 rounded-2xl" />
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={`stat-${i}`} className="h-24 rounded-2xl" />
             ))}
           </div>
           <CardSkeletonList count={4} />
@@ -39,6 +48,42 @@ export function TeacherDashboardPage() {
         />
       ) : data ? (
         <>
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <Wallet className="w-4 h-4 text-accent-success shrink-0" />
+              <h2 className="text-sm font-semibold text-tg-text">
+                {t.teacher.financeTitle}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <Card className="p-4 border-accent-success/30">
+                <p className="text-xs text-tg-hint">{t.teacher.financeBalance}</p>
+                <p className="text-xl font-bold text-accent-success tabular-nums mt-1 break-words">
+                  {formatMoney(data.finance.balance)}
+                </p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-tg-hint">{t.teacher.financeEarned}</p>
+                <p className="text-xl font-bold text-tg-text tabular-nums mt-1 break-words">
+                  {formatMoney(data.finance.total_earned)}
+                </p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-tg-hint">{t.teacher.financePaid}</p>
+                <p className="text-xl font-bold text-accent-primary tabular-nums mt-1 break-words">
+                  {formatMoney(data.finance.total_paid)}
+                </p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-tg-hint">{t.teacher.financeCommission}</p>
+                <p className="text-xl font-bold text-accent-warning tabular-nums mt-1">
+                  {data.finance.commission_percent}%
+                </p>
+              </Card>
+            </div>
+          </section>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             <Card className="p-4">
               <p className="text-xs text-tg-hint">{t.teacher.studentsTotal}</p>
@@ -50,6 +95,12 @@ export function TeacherDashboardPage() {
               <p className="text-xs text-tg-hint">{t.teacher.premiumCount}</p>
               <p className="text-2xl font-bold text-accent-warning tabular-nums mt-1">
                 {data.premium}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-tg-hint">{t.teacher.freeCount}</p>
+              <p className="text-2xl font-bold text-tg-text tabular-nums mt-1">
+                {data.free}
               </p>
             </Card>
             <Card className="p-4">

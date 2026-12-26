@@ -9,6 +9,7 @@ import { useAuthBootstrap } from './hooks/useAuthBootstrap';
 import { useT } from './i18n';
 import { AuthGatePage } from './pages/AuthGatePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { TeacherBroadcastsPage } from './pages/teacher/TeacherBroadcastsPage';
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage';
 import { TeacherMorePage } from './pages/teacher/TeacherMorePage';
 import { TeacherReferralPage } from './pages/teacher/TeacherReferralPage';
@@ -20,6 +21,7 @@ import { TeacherTestResultsPage } from './pages/teacher/TeacherTestResultsPage';
 import { TeacherTestsPage } from './pages/teacher/TeacherTestsPage';
 import { TeacherWordSetDetailPage } from './pages/teacher/TeacherWordSetDetailPage';
 import { TeacherWordSetsPage } from './pages/teacher/TeacherWordSetsPage';
+import { TeacherWordsPage } from './pages/teacher/TeacherWordsPage';
 import { IeltsPage } from './pages/user/IeltsPage';
 import { IeltsSectionPage } from './pages/user/IeltsSectionPage';
 import { LanguagesPage } from './pages/user/LanguagesPage';
@@ -30,6 +32,7 @@ import { ProfilePage } from './pages/user/ProfilePage';
 import { RemindersPage } from './pages/user/RemindersPage';
 import { SavedPage } from './pages/user/SavedPage';
 import { StatusPage } from './pages/user/StatusPage';
+import { StudentTeacherTestPage } from './pages/user/StudentTeacherTestPage';
 import { TestResultPage } from './pages/user/TestResultPage';
 import { TestsPage } from './pages/user/TestsPage';
 import { WordsPage } from './pages/user/WordsPage';
@@ -75,6 +78,7 @@ function AppRoutes() {
         <Route path="/words" element={<WordsPage />} />
         <Route path="/words/:level" element={<WordsPage />} />
         <Route path="/tests" element={<TestsPage />} />
+        <Route path="/tests/teacher/:id" element={<StudentTeacherTestPage />} />
         <Route path="/tests/:testId/result" element={<TestResultPage />} />
         <Route path="/saved" element={<SavedPage />} />
         <Route path="/status" element={<StatusPage />} />
@@ -93,6 +97,8 @@ function AppRoutes() {
         <Route index element={<TeacherDashboardPage />} />
         <Route path="word-sets" element={<TeacherWordSetsPage />} />
         <Route path="word-sets/:id" element={<TeacherWordSetDetailPage />} />
+        <Route path="words" element={<TeacherWordsPage />} />
+        <Route path="broadcasts" element={<TeacherBroadcastsPage />} />
         <Route path="students" element={<TeacherStudentsPage />} />
         <Route path="students/:id" element={<TeacherStudentDetailPage />} />
         <Route path="referral" element={<TeacherReferralPage />} />

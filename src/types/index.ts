@@ -190,6 +190,15 @@ export interface PremiumStatus {
   expires_at: string | null;
 }
 
+export type TeacherSegment = 'all' | 'premium' | 'free';
+
+export interface TeacherFinance {
+  balance: number;
+  total_earned: number;
+  total_paid: number;
+  commission_percent: number;
+}
+
 export interface TeacherTopStudent {
   user_id: number;
   full_name: string;
@@ -200,12 +209,14 @@ export interface TeacherTopStudent {
 export interface TeacherDashboard {
   total: number;
   premium: number;
+  free: number;
   today: number;
   week_new: number;
   month_new: number;
   tests_published: number;
   avg_accuracy: number;
   top_students: TeacherTopStudent[];
+  finance: TeacherFinance;
 }
 
 export interface WordSet {
@@ -280,6 +291,66 @@ export interface ReferralStats {
   month_new: number;
 }
 
+export interface TeacherBroadcast {
+  id: string;
+  text: string;
+  recipients: TeacherSegment;
+  status: string;
+  sent_count?: number | null;
+  created_at: string | null;
+}
+
+export interface TeacherBroadcastsResponse {
+  items: TeacherBroadcast[];
+  today_count: number | null;
+  daily_limit: number | null;
+}
+
+export interface CreateBroadcastInput {
+  text: string;
+  recipients: TeacherSegment;
+}
+
+export interface CreateBroadcastResult {
+  id: string;
+  recipients: TeacherSegment;
+  status: string;
+}
+
+export type TeacherWordField =
+  | 'translate'
+  | 'example1_en'
+  | 'example1_uz'
+  | 'example2_en'
+  | 'example2_uz'
+  | 'tur'
+  | 'guruh'
+  | 'daraja';
+
+export interface TeacherWord {
+  id: string;
+  word: string;
+  translate: string;
+  example1_en: string;
+  example1_uz: string;
+  example2_en: string;
+  example2_uz: string;
+  tur: string;
+  guruh: string;
+  daraja: string;
+}
+
+export interface TeacherWordEdit {
+  id: string;
+  word_id: string;
+  word: string;
+  field: string;
+  old_value: string;
+  new_value: string;
+  status: string | null;
+  created_at: string | null;
+}
+
 export interface DraftQuestion {
   word: string;
   options: [string, string, string, string];
@@ -295,6 +366,8 @@ export interface TeacherTest {
   order_type: TeacherTestOrderType;
   time_per_question: number;
   sent_count: number;
+  recipients?: string;
+  word_ids?: string[];
   created_at: string | null;
 }
 
@@ -303,6 +376,17 @@ export interface CreateTeacherTestInput {
   question_count: number;
   order_type: TeacherTestOrderType;
   time_per_question: number;
+  recipients: TeacherSegment;
+  word_ids: string[];
+}
+
+export interface TeacherTestStats {
+  sent_count: number | null;
+  started_count: number | null;
+  completed_count: number | null;
+  avg_score: number | null;
+  avg_percent: number | null;
+  avg_completion_time: number | null;
 }
 
 export interface TeacherTestResultRow {
@@ -317,10 +401,42 @@ export interface TeacherTestResultRow {
 
 export interface TeacherSettings {
   display_name: string;
+  username: string;
   bio: string | null;
-  default_level: string;
-  notifications_enabled: boolean;
+  default_level: string | null;
+  notifications_enabled: boolean | null;
+  commission_percent: number | null;
+  referral_code: string | null;
+  extra: Array<{ key: string; value: string }>;
 }
+
+export interface StudentTeacherTest {
+  id: string;
+  levels: string[];
+  question_count: number;
+  time_per_question: number;
+}
+
+export interface StudentTeacherTestQuestion {
+  id: string;
+  word: string;
+  prompt: string;
+  options: TestOption[];
+}
+
+export interface StudentTeacherTestSession {
+  session_token: string;
+  time_per_question: number;
+  questions: StudentTeacherTestQuestion[];
+}
+
+export interface StudentTeacherTestFinishResult {
+  score: number;
+  total: number;
+  percent: number;
+  completion_time: number | null;
+}
+
 
 export function getUserDisplayName(
   user: Pick<User, 'first_name' | 'last_name' | 'username'> | null | undefined,
