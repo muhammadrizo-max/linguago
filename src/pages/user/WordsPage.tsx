@@ -12,7 +12,7 @@ import {
   Lock,
   RotateCcw,
   Search,
-  Settings,
+  EllipsisVertical ,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
