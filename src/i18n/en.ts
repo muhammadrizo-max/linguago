@@ -106,6 +106,11 @@ export const en: Translations = {
     restartDeck: 'Start over',
     fallbackLanguageBanner:
       'Words for this language have not been added yet, showing in English',
+    learnedBtn: 'Learned',
+    reviewBtn: 'Review later',
+    xaxisHint: 'Tap the card → translation · Tap outside → next word',
+    swipeHint: 'Swipe right — learned, left — review later',
+    showAllWords: 'Show all words',
   },
 
   profile: {
@@ -174,6 +179,12 @@ export const en: Translations = {
     balanceTitle: 'Answer balance',
     correctAnswers: 'Correct answers',
     wrongAnswers: 'Wrong answers',
+    leaderboardTitle: 'Top 20',
+    leaderboardSub: 'Learned words',
+    leaderboardEmpty: 'No rankings yet',
+    leaderboardYou: '(you)',
+    leaderboardRewardsRule:
+      '🏆 Hold #1: 5 days → Basic · 9 days → Intermediate · 12 days → IELTS',
   },
 
   ielts: {

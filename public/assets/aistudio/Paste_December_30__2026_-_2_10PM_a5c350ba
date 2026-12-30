@@ -1,0 +1,1016 @@
+1. Slider ko'rinishi: src/index.css oxiriga qo'shing
+
+Sabab: appearance-none va bg-tg-secondary trek va thumbni ko'rinmas qilgan. Qoida umumiy, shuning uchun barcha sliderlarga (Testlar, o'qituvchi testlari) birdaniga ta'sir qiladi.
+
+css
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  outline: none;
+  cursor: pointer;
+  accent-color: var(--tg-button);
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--tg-button);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--tg-button);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+input[type='range']:focus-visible {
+  outline: 2px solid var(--tg-button);
+  outline-offset: 4px;
+}
+2. ⚙️ o'rniga ⋮ tugmasi: src/pages/user/WordsPage.tsx
+
+Importga Settings o'rniga EllipsisVertical qo'shing:
+
+tsx
+import { EllipsisVertical } from 'lucide-react';
+
+Header ichidagi tugmani almashtiring:
+
+tsx
+<Button
+  variant="secondary"
+  size="icon"
+  aria-label={t.words.viewButtonAria}
+  onClick={() => setSheetOpen(true)}
+>
+  <EllipsisVertical className="w-5 h-5" />
+</Button>
+3. Yangi ko'rinishlar: src/components/words/
+XAxisStage.tsx
+tsx
+import { Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { useT } from '../../i18n';
+import type { Word } from '../../types';
+import { PronounceButton } from './PronounceButton';
+
+interface XAxisStageProps {
+  word: Word;
+  prev?: Word;
+  next?: Word;
+  index: number;
+  total: number;
+  unitName?: string;
+  revealed: boolean;
+  saved: boolean;
+  busy: boolean;
+  onToggleReveal: () => void;
+  onPrev: () => void;
+  onSkip: () => void;
+  onLearned: () => void;
+  onToggleSaved: () => void;
+}
+
+const TONE = {
+  success: 'hover:bg-accent-success/15 hover:text-accent-success',
+  warning: 'hover:bg-accent-warning/15 hover:text-accent-warning',
+  danger: 'hover:bg-red-500/15 hover:text-red-400',
+} as const;
+
+function ActionButton({
+  tone, icon, label, onClick, disabled,
+}: {
+  tone: keyof typeof TONE;
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`min-h-[44px] px-3 rounded-xl bg-tg-surface border border-tg-border text-tg-hint text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50 ${TONE[tone]}`}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+export function XAxisStage({
+  word, prev, next, index, total, unitName, revealed, saved, busy,
+  onToggleReveal, onPrev, onSkip, onLearned, onToggleSaved,
+}: XAxisStageProps) {
+  const t = useT();
+
+  return (
+    <div className="flex flex-col items-center gap-5 select-none">
+      <div className="flex items-center gap-2.5 text-xs">
+        <span className="px-3 py-1 rounded-full bg-tg-surface border border-tg-border font-semibold text-tg-hint tabular-nums">
+          {index + 1} / {total}
+        </span>
+        {unitName ? (
+          <span className="px-3 py-1 rounded-full bg-accent-primary/15 border border-accent-primary/30 font-semibold text-accent-primary">
+            {unitName}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="w-full flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={index === 0}
+          aria-label={t.words.prevCard}
+          className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-tg-surface border border-tg-border text-tg-text flex items-center justify-center transition active:scale-90 disabled:opacity-30"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+
+        <div className="hidden md:flex w-[180px] min-h-[220px] rounded-2xl bg-tg-surface/50 border border-tg-border p-5 items-center justify-center opacity-40">
+          <span className="text-base font-bold text-tg-text truncate">{prev?.word ?? ''}</span>
+        </div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={onToggleReveal}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onToggleReveal();
+            }
+          }}
+          className="relative flex-1 min-h-[320px] max-w-[440px] mx-auto rounded-2xl bg-tg-surface border border-tg-border hover:border-[var(--tg-button)] shadow-2xl p-6 sm:p-8 flex flex-col justify-between cursor-pointer transition-colors"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="absolute top-3 right-3">
+            <PronounceButton word={word.word} />
+          </div>
+
+          <div className="flex flex-col items-center text-center gap-2 pt-4">
+            <h2 className="text-3xl font-bold text-tg-text break-words">{word.word}</h2>
+            {word.transcription ? (
+              <p className="text-sm font-mono text-tg-hint">{word.transcription}</p>
+            ) : null}
+            {word.part_of_speech ? (
+              <p className="text-xs text-tg-hint">{word.part_of_speech}</p>
+            ) : null}
+          </div>
+
+          <div
+            className="grid transition-[grid-template-rows,opacity] duration-300 ease-out"
+            style={{ gridTemplateRows: revealed ? '1fr' : '0fr', opacity: revealed ? 1 : 0 }}
+          >
+            <div className="overflow-hidden">
+              <div className="pt-5 flex flex-col items-center gap-3 text-center">
+                <p className="text-xl font-bold text-accent-success break-words">
+                  {word.translation_uz}
+                </p>
+                {word.example ? (
+                  <div className="w-full rounded-xl bg-tg-secondary px-3.5 py-2.5 flex flex-col gap-1">
+                    <p className="text-sm text-tg-text leading-relaxed">{word.example}</p>
+                    {word.example_translation_uz ? (
+                      <p className="text-xs text-tg-hint">{word.example_translation_uz}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {!revealed ? (
+            <p className="text-center text-xs text-tg-hint pt-4">{t.words.tapToFlip}</p>
+          ) : null}
+        </div>
+
+        <div className="hidden md:flex w-[180px] min-h-[220px] rounded-2xl bg-tg-surface/50 border border-tg-border p-5 items-center justify-center opacity-40">
+          <span className="text-base font-bold text-tg-text truncate">{next?.word ?? ''}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onSkip}
+          disabled={!next}
+          aria-label={t.words.nextButton}
+          className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-tg-surface border border-tg-border text-tg-text flex items-center justify-center transition active:scale-90 disabled:opacity-30"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2.5 w-full max-w-[440px]">
+        <ActionButton
+          tone="success"
+          icon={<Check className="w-4 h-4" />}
+          label={t.words.learnedBtn}
+          onClick={onLearned}
+          disabled={busy}
+        />
+        <ActionButton
+          tone="warning"
+          icon={saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+          label={saved ? t.words.savedWord : t.words.saveWord}
+          onClick={onToggleSaved}
+          disabled={busy}
+        />
+        <ActionButton
+          tone="danger"
+          icon={<RotateCcw className="w-4 h-4" />}
+          label={t.words.reviewBtn}
+          onClick={onSkip}
+        />
+      </div>
+
+      <p className="text-center text-xs text-tg-hint">
+        {t.words.xaxisHint}
+      </p>
+    </div>
+  );
+}
+FlipStage.tsx
+tsx
+import { Bookmark, BookmarkCheck, Check, ChevronLeft } from 'lucide-react';
+import { useT } from '../../i18n';
+import type { Word } from '../../types';
+import { PronounceButton } from './PronounceButton';
+
+interface FlipStageProps {
+  word: Word;
+  index: number;
+  total: number;
+  flipped: boolean;
+  saved: boolean;
+  busy: boolean;
+  onFlip: () => void;
+  onPrev: () => void;
+  onLearned: () => void;
+  onToggleSaved: () => void;
+}
+
+export function FlipStage({
+  word, index, total, flipped, saved, busy,
+  onFlip, onPrev, onLearned, onToggleSaved,
+}: FlipStageProps) {
+  const t = useT();
+
+  return (
+    <div className="flex flex-col items-center gap-5 w-full">
+      <div className="flex items-center justify-between w-full text-xs">
+        <span className="px-3 py-1 rounded-full bg-tg-surface border border-tg-border font-semibold text-tg-hint tabular-nums">
+          {index + 1} / {total}
+        </span>
+      </div>
+
+      <div className="relative w-full max-w-[440px]">
+        <div className="absolute inset-0 rounded-2xl bg-tg-surface/50 border border-tg-border translate-y-4 scale-[0.93] pointer-events-none" />
+        <div className="absolute inset-0 rounded-2xl bg-tg-surface/80 border border-tg-border translate-y-2 scale-[0.97] pointer-events-none" />
+
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={onFlip}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onFlip();
+            }
+          }}
+          className="perspective-1000 relative min-h-[320px] w-full cursor-pointer"
+        >
+          <div
+            className={`relative min-h-[320px] w-full preserve-3d transition-transform duration-500 ${
+              flipped ? 'rotate-y-180' : ''
+            }`}
+          >
+            <div className="absolute inset-0 backface-hidden rounded-2xl bg-tg-surface border border-tg-border shadow-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-2">
+              <div onClick={(e) => e.stopPropagation()} className="absolute top-3 right-3">
+                <PronounceButton word={word.word} />
+              </div>
+              <h2 className="text-3xl font-bold text-tg-text break-words">{word.word}</h2>
+              {word.transcription ? (
+                <p className="text-sm font-mono text-tg-hint">{word.transcription}</p>
+              ) : null}
+              {word.part_of_speech ? (
+                <p className="text-xs text-tg-hint">{word.part_of_speech}</p>
+              ) : null}
+              <p className="text-xs text-tg-hint mt-4">{t.words.tapToFlip}</p>
+            </div>
+
+            <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl bg-tg-surface border border-[var(--tg-button)]/50 shadow-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-3">
+              <p className="text-2xl font-bold text-accent-success break-words">
+                {word.translation_uz}
+              </p>
+              {word.example ? (
+                <div className="w-full rounded-xl bg-tg-secondary px-3.5 py-2.5 flex flex-col gap-1">
+                  <p className="text-sm text-tg-text leading-relaxed">{word.example}</p>
+                  {word.example_translation_uz ? (
+                    <p className="text-xs text-tg-hint">{word.example_translation_uz}</p>
+                  ) : null}
+                </div>
+              ) : null}
+              <p className="text-xs text-tg-hint mt-2">{t.words.tapToFlipBack}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2.5 w-full max-w-[440px]">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={index === 0}
+          className="min-h-[44px] rounded-xl bg-tg-surface border border-tg-border text-tg-text text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-30"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>{t.words.prevCard}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onToggleSaved}
+          disabled={busy}
+          className={`min-h-[44px] rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 ${
+            saved
+              ? 'bg-accent-warning/15 border-accent-warning/40 text-accent-warning'
+              : 'bg-tg-surface border-tg-border text-tg-text hover:text-accent-warning'
+          }`}
+        >
+          {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+          <span>{saved ? t.words.savedWord : t.words.saveWord}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onLearned}
+          disabled={busy}
+          className="min-h-[44px] rounded-xl bg-[var(--tg-button)] text-[var(--tg-button-text)] text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50"
+        >
+          <Check className="w-4 h-4" />
+          <span>{t.words.learnedBtn}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+SwipeStage.tsx
+tsx
+import { useRef, useState } from 'react';
+import { useT } from '../../i18n';
+import type { Word } from '../../types';
+import { PronounceButton } from './PronounceButton';
+import { RotateCcw, Check } from 'lucide-react';
+
+interface SwipeStageProps {
+  word: Word;
+  index: number;
+  total: number;
+  onDecision: (decision: 'learned' | 'review') => void;
+}
+
+const THRESHOLD = 100;
+
+export function SwipeStage({ word, index, total, onDecision }: SwipeStageProps) {
+  const t = useT();
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const startX = useRef(0);
+  const movedRef = useRef(0);
+
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    startX.current = e.clientX;
+    movedRef.current = 0;
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    const delta = e.clientX - startX.current;
+    movedRef.current = Math.abs(delta);
+    setDx(delta);
+  };
+
+  const onUp = () => {
+    if (!dragging) return;
+    setDragging(false);
+    if (dx > THRESHOLD) onDecision('learned');
+    else if (dx < -THRESHOLD) onDecision('review');
+    setDx(0);
+  };
+
+  const tilt = Math.max(-18, Math.min(18, dx / 12));
+  const hint = dx > 40 ? 'learned' : dx < -40 ? 'review' : null;
+
+  return (
+    <div className="flex flex-col items-center gap-5 w-full">
+      <div className="flex items-center justify-between w-full text-xs">
+        <span className="px-3 py-1 rounded-full bg-tg-surface border border-tg-border font-semibold text-tg-hint tabular-nums">
+          {index + 1} / {total}
+        </span>
+      </div>
+
+      <div className="relative w-full max-w-[440px] min-h-[320px] select-none">
+        <div className="absolute inset-0 rounded-2xl bg-tg-surface/50 border border-tg-border translate-y-4 scale-[0.93] pointer-events-none" />
+        <div className="absolute inset-0 rounded-2xl bg-tg-surface/80 border border-tg-border translate-y-2 scale-[0.97] pointer-events-none" />
+
+        <div
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          onClick={() => {
+            if (movedRef.current < 6) setRevealed((v) => !v);
+          }}
+          style={{
+            transform: `translateX(${dx}px) rotate(${tilt}deg)`,
+            transition: dragging ? 'none' : 'transform 0.35s cubic-bezier(0.22,1,0.36,1)',
+            touchAction: 'pan-y',
+          }}
+          className="absolute inset-0 rounded-2xl bg-tg-surface border border-tg-border shadow-2xl p-6 sm:p-8 flex flex-col justify-between cursor-grab active:cursor-grabbing"
+        >
+          {hint ? (
+            <span
+              className={`absolute top-4 px-3 py-1 rounded-lg text-xs font-bold border ${
+                hint === 'learned'
+                  ? 'left-4 text-accent-success border-accent-success/50 bg-accent-success/10'
+                  : 'right-4 text-red-400 border-red-400/50 bg-red-500/10'
+              }`}
+            >
+              {hint === 'learned' ? t.words.learnedBtn : t.words.reviewBtn}
+            </span>
+          ) : null}
+
+          <div onClick={(e) => e.stopPropagation()} className="absolute bottom-4 right-4">
+            <PronounceButton word={word.word} />
+          </div>
+
+          <div className="flex flex-col items-center text-center gap-2 pt-6">
+            <h2 className="text-3xl font-bold text-tg-text break-words">{word.word}</h2>
+            {word.transcription ? (
+              <p className="text-sm font-mono text-tg-hint">{word.transcription}</p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col items-center gap-3 text-center">
+            {revealed ? (
+              <>
+                <p className="text-xl font-bold text-accent-success break-words">
+                  {word.translation_uz}
+                </p>
+                {word.example ? (
+                  <p className="text-sm text-tg-text leading-relaxed">{word.example}</p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-xs text-tg-hint">{t.words.tapToFlip}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 w-full max-w-[440px]">
+        <button
+          type="button"
+          onClick={() => onDecision('review')}
+          className="min-h-[52px] rounded-2xl bg-tg-surface border border-tg-border text-red-400 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95 hover:bg-red-500/10"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>{t.words.reviewBtn}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onDecision('learned')}
+          className="min-h-[52px] rounded-2xl bg-tg-surface border border-tg-border text-accent-success font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95 hover:bg-accent-success/10"
+        >
+          <Check className="w-4 h-4" />
+          <span>{t.words.learnedBtn}</span>
+        </button>
+      </div>
+
+      <p className="text-center text-xs text-tg-hint">{t.words.swipeHint}</p>
+    </div>
+  );
+}
+UnitsGrid.tsx
+tsx
+import { ArrowRight, FolderKanban } from 'lucide-react';
+import { useT } from '../../i18n';
+
+export interface UnitSummaryView {
+  unit: string;
+  learned: number;
+  total: number;
+}
+
+interface UnitsGridProps {
+  units: UnitSummaryView[];
+  onOpen: (unit: string) => void;
+  onShowAll: () => void;
+}
+
+export function UnitsGrid({ units, onOpen, onShowAll }: UnitsGridProps) {
+  const t = useT();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <button
+        type="button"
+        onClick={onShowAll}
+        className="self-end min-h-[40px] px-4 rounded-xl bg-tg-surface border border-tg-border text-xs font-semibold text-tg-text transition active:scale-95"
+      >
+        {t.words.showAllWords}
+      </button>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        {units.map((u) => {
+          const pct = u.total > 0 ? Math.min(100, Math.round((u.learned / u.total) * 100)) : 0;
+          return (
+            <button
+              key={u.unit}
+              type="button"
+              onClick={() => onOpen(u.unit)}
+              className="group text-left rounded-2xl bg-tg-surface border border-tg-border hover:border-[var(--tg-button)] p-5 flex flex-col gap-4 transition active:scale-[0.99]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-accent-primary/15 text-accent-primary flex items-center justify-center shrink-0">
+                    <FolderKanban className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-bold text-tg-text break-words">{u.unit}</h3>
+                </div>
+                <span className="text-xs font-mono text-tg-hint tabular-nums shrink-0">
+                  {u.learned}/{u.total}
+                </span>
+              </div>
+
+              <div className="h-2 w-full rounded-full bg-tg-secondary overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-accent-success to-emerald-300 transition-[width] duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-tg-hint">{pct}%</span>
+                <span className="flex items-center gap-1.5 font-semibold text-accent-primary">
+                  {t.words.startUnit}
+                  <ArrowRight className="w-3.5 h-3.5 transition group-hover:translate-x-0.5" />
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+WordsPage ulash
+
+WordsPage.tsx da quyidagicha almashtiring:
+
+a) X-Axis bloki (effectiveStudyMode === 'xaxis') o'rniga:
+
+tsx
+{effectiveStudyMode === 'xaxis' ? (
+  <XAxisStage
+    word={activeWord}
+    prev={words[safeIndex - 1]}
+    next={words[safeIndex + 1]}
+    index={safeIndex}
+    total={Math.max(totalCount, words.length)}
+    unitName={inUnitDetail ? selectedUnit ?? undefined : undefined}
+    revealed={isFlipped}
+    saved={Boolean(activeWord.saved)}
+    busy={advancingWordId === activeWord.id}
+    onToggleReveal={() => setIsFlipped((v) => !v)}
+    onPrev={goPrev}
+    onSkip={goNextWithoutMarking}
+    onLearned={() => void markLearnedAndAdvanceCard(activeWord)}
+    onToggleSaved={() => handleToggleSaved(activeWord)}
+  />
+) : null}
+
+b) Flip bloki o'rniga:
+
+tsx
+{effectiveStudyMode === 'flip' ? (
+  <FlipStage
+    word={activeWord}
+    index={safeIndex}
+    total={Math.max(totalCount, words.length)}
+    flipped={isFlipped}
+    saved={Boolean(activeWord.saved)}
+    busy={advancingWordId === activeWord.id}
+    onFlip={() => setIsFlipped((v) => !v)}
+    onPrev={goPrev}
+    onLearned={() => void markLearnedAndAdvanceCard(activeWord)}
+    onToggleSaved={() => handleToggleSaved(activeWord)}
+  />
+) : null}
+
+c) Swipe bloki o'rniga (key karta almashganda ichki holatni tiklaydi):
+
+tsx
+{effectiveStudyMode === 'swipe' ? (
+  <SwipeStage
+    key={activeWord.id}
+    word={activeWord}
+    index={safeIndex}
+    total={Math.max(totalCount, words.length)}
+    onDecision={(d) =>
+      d === 'learned' ? void markLearnedAndAdvanceCard(activeWord) : goNextWithoutMarking()
+    }
+  />
+) : null}
+
+d) Units ro'yxatidagi grid bloki o'rniga:
+
+tsx
+<UnitsGrid
+  units={unitsQuery.data ?? []}
+  onOpen={(unit) => {
+    hapticImpact('light');
+    setSelectedUnit(unit);
+    setCardIndex(0);
+    setIsFlipped(false);
+    pendingScrollIndexRef.current = null;
+  }}
+  onShowAll={() => {
+    setWordsView('xaxis');
+    setSelectedUnit(null);
+  }}
+/>
+
+Importlar: XAxisStage, FlipStage, SwipeStage, UnitsGrid ni components/words/ dan import qiling. Eski Card/Button importlari ishlatilmasa, lint ogohlantirishini o'chirish uchun olib tashlang.
+
+i18n kalitlari
+
+i18n/uz.ts, en.ts, ru.ts faylidagi words bo'limiga qo'shing:
+
+uz:
+
+ts
+learnedBtn: "O'rgandim",
+reviewBtn: 'Qayta ko‘rish',
+xaxisHint: 'Karta ichiga bosing → tarjima · Chetiga bosing → keyingi so‘z',
+swipeHint: 'Kartani o‘ngga suring — bildim, chapga — qayta ko‘rish',
+showAllWords: 'Barcha so‘zlarni ko‘rsatish',
+
+en:
+
+ts
+learnedBtn: 'Learned',
+reviewBtn: 'Review later',
+xaxisHint: 'Tap the card → translation · Tap outside → next word',
+swipeHint: 'Swipe right — learned, left — review later',
+showAllWords: 'Show all words',
+
+ru:
+
+ts
+learnedBtn: 'Выучил',
+reviewBtn: 'Повторить',
+xaxisHint: 'Нажмите на карточку → перевод · Нажмите снаружи → следующее слово',
+swipeHint: 'Свайп вправо — выучил, влево — повторить',
+showAllWords: 'Показать все слова',
+4. Top 20 statistikasi (backend)
+app/leaderboard.py (yangi)
+python
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.deps import Viewer, get_viewer
+
+router = APIRouter()
+REWARDS_MIN_USERS = 100
+
+
+class LeaderRow(BaseModel):
+    place: int
+    name: str
+    learned: int
+    is_me: bool
+
+
+class LeaderboardOut(BaseModel):
+    rewards_active: bool
+    rows: list[LeaderRow]
+
+
+@router.get("/me/leaderboard", response_model=LeaderboardOut)
+async def leaderboard(viewer: Viewer = Depends(get_viewer),
+                      session: AsyncSession = Depends(get_session)):
+    total_users = (await session.execute(text("SELECT COUNT(*) FROM users"))).scalar_one()
+    rows = (await session.execute(text(
+        "SELECT ROW_NUMBER() OVER (ORDER BY t.learned DESC, t.uid) AS place, "
+        "COALESCE(NULLIF(u.full_name, ''), 'Foydalanuvchi') AS name, "
+        "t.learned, (t.uid = :me) AS is_me "
+        "FROM (SELECT user_id AS uid, COUNT(*) AS learned FROM user_words "
+        "      GROUP BY user_id ORDER BY learned DESC, user_id LIMIT 20) t "
+        "LEFT JOIN users u ON u.user_id = t.uid "
+        "ORDER BY place"), {"me": viewer.user_id})).mappings().all()
+    return LeaderboardOut(
+        rewards_active=total_users > REWARDS_MIN_USERS,
+        rows=[LeaderRow(**r) for r in rows],
+    )
+
+main.py ga qo'shing:
+
+python
+from app.leaderboard import router as leaderboard_router
+app.include_router(leaderboard_router, prefix="/api")
+Webapp: src/api/leaderboard.ts
+ts
+import { z } from 'zod';
+import { apiRequest } from './client';
+
+export const leaderboardSchema = z.object({
+  rewards_active: z.boolean(),
+  rows: z.array(
+    z.object({
+      place: z.number(),
+      name: z.string(),
+      learned: z.number(),
+      is_me: z.boolean(),
+    }),
+  ),
+});
+
+export type Leaderboard = z.infer<typeof leaderboardSchema>;
+
+export function fetchLeaderboard(): Promise<Leaderboard> {
+  return apiRequest('/me/leaderboard', { schema: leaderboardSchema });
+}
+Webapp: src/components/stats/LeaderboardCard.tsx
+tsx
+import { useQuery } from '@tanstack/react-query';
+import { Trophy } from 'lucide-react';
+import { fetchLeaderboard } from '../../api/leaderboard';
+import { Card } from '../ui/Card';
+
+export function LeaderboardCard() {
+  const query = useQuery({
+    queryKey: ['leaderboard'],
+    queryFn: fetchLeaderboard,
+    staleTime: 60_000,
+  });
+
+  const rows = query.data?.rows ?? [];
+
+  return (
+    <Card className="p-5 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-tg-text flex items-center gap-2">
+          <Trophy className="w-4 h-4 text-accent-warning" />
+          Top 20
+        </h2>
+        <span className="text-xs text-tg-hint">Yodlangan so‘zlar</span>
+      </div>
+
+      {query.isLoading ? <p className="text-sm text-tg-hint">Yuklanmoqda…</p> : null}
+      {query.data && rows.length === 0 ? (
+        <p className="text-sm text-tg-hint">Hali reyting yo‘q</p>
+      ) : null}
+
+      <ol className="flex flex-col gap-1.5 max-h-[420px] overflow-y-auto no-scrollbar">
+        {rows.map((r) => (
+          <li
+            key={r.place}
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 border ${
+              r.is_me
+                ? 'border-accent-primary/50 bg-accent-primary/10'
+                : 'border-tg-border bg-tg-surface'
+            }`}
+          >
+            <span
+              className={`w-7 text-center text-sm font-bold tabular-nums ${
+                r.place <= 3 ? 'text-accent-warning' : 'text-tg-hint'
+              }`}
+            >
+              {r.place}
+            </span>
+            <span className="flex-1 min-w-0 truncate text-sm text-tg-text">
+              {r.name}
+              {r.is_me ? ' (siz)' : ''}
+            </span>
+            <span className="text-xs font-semibold tabular-nums text-tg-hint">{r.learned}</span>
+          </li>
+        ))}
+      </ol>
+
+      {query.data?.rewards_active ? (
+        <div className="rounded-xl bg-accent-warning/10 border border-accent-warning/30 p-3 text-xs text-tg-text leading-relaxed">
+          🏆 1-o‘rinda: 5 kun → Basic · 9 kun → Intermediate · 12 kun → IELTS
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+StatusPage.tsx da statistik kartalar tugagandan keyin qo'shing:
+
+tsx
+import { LeaderboardCard } from '../../components/stats/LeaderboardCard';
+// ...
+<LeaderboardCard />
+5. Sovg'a qoidasi (bot)
+models.py ga qo'shing
+
+Importlarda Date yo'q bo'lsa qo'shing: from sqlalchemy import Date.
+
+python
+class LeaderboardDay(Base):
+    __tablename__ = "leaderboard_days"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class LeaderboardAward(Base):
+    __tablename__ = "leaderboard_awards"
+    __table_args__ = (UniqueConstraint("user_id", "streak_start", "tier"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    streak_start: Mapped[date] = mapped_column(Date, nullable=False)
+    tier: Mapped[str] = mapped_column(Text, nullable=False)
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+models.py boshida from datetime import date, datetime bo'lishi kerak.
+
+database.py oxiriga qo'shing
+python
+# ── Reyting sovg'alari ───────────────────────────────────────────────────────
+
+async def count_users() -> int:
+    async with _engine.begin() as conn:
+        return (await conn.execute(text("SELECT COUNT(*) FROM users"))).scalar_one()
+
+
+async def get_top_learner() -> int | None:
+    async with _engine.begin() as conn:
+        return (await conn.execute(text(
+            "SELECT user_id FROM user_words GROUP BY user_id "
+            "ORDER BY COUNT(*) DESC, user_id LIMIT 1"))).scalar_one_or_none()
+
+
+async def save_leader_day(day, user_id: int) -> None:
+    async with _engine.begin() as conn:
+        await conn.execute(text(
+            "INSERT INTO leaderboard_days (day, user_id) VALUES (:d, :u) "
+            "ON CONFLICT (day) DO UPDATE SET user_id = EXCLUDED.user_id"),
+            {"d": day, "u": user_id})
+
+
+async def get_leader_days_until(day, limit: int = 60) -> list:
+    async with _engine.begin() as conn:
+        rows = await conn.execute(text(
+            "SELECT day, user_id FROM leaderboard_days WHERE day <= :d "
+            "ORDER BY day DESC LIMIT :lim"), {"d": day, "lim": limit})
+        return [(r[0], r[1]) for r in rows.all()]
+
+
+async def award_exists(user_id: int, streak_start, tier: str) -> bool:
+    async with _engine.begin() as conn:
+        return (await conn.execute(text(
+            "SELECT EXISTS (SELECT 1 FROM leaderboard_awards "
+            "WHERE user_id = :u AND streak_start = :s AND tier = :t)"),
+            {"u": user_id, "s": streak_start, "t": tier})).scalar_one()
+
+
+async def save_award(user_id: int, streak_start, tier: str) -> None:
+    async with _engine.begin() as conn:
+        await conn.execute(text(
+            "INSERT INTO leaderboard_awards (user_id, streak_start, tier) "
+            "VALUES (:u, :s, :t) ON CONFLICT DO NOTHING"),
+            {"u": user_id, "s": streak_start, "t": tier})
+
+
+async def get_premium_state(user_id: int):
+    async with _engine.begin() as conn:
+        return (await conn.execute(text(
+            "SELECT premium, premium_expires_at FROM users WHERE user_id = :u"),
+            {"u": user_id})).mappings().first()
+leaderboard_rewards.py (yangi fayl)
+python
+import asyncio
+import logging
+import os
+from datetime import date, datetime, timedelta
+
+import pytz
+from aiogram import Bot
+
+import database as db
+
+log = logging.getLogger(__name__)
+TZ = pytz.timezone("Asia/Tashkent")
+MIN_USERS = 100
+REWARD_DAYS = int(os.getenv("LEADERBOARD_REWARD_DAYS", "30"))
+TIERS = [(12, "ielts"), (9, "intermediate"), (5, "basic")]  # yuqoridan pastga
+TIER_RANK = {"free": 0, "trial": 0, "basic": 1, "intermediate": 2, "ielts": 3}
+
+
+async def _streak(day: date, uid: int) -> tuple[int, date]:
+    length, start, expected = 0, day, day
+    for d, u in await db.get_leader_days_until(day):
+        if d != expected or u != uid:
+            break
+        length += 1
+        start = d
+        expected = d - timedelta(days=1)
+    return length, start
+
+
+async def _grant(uid: int, tier: str, length: int, bot: Bot) -> None:
+    state = await db.get_premium_state(uid)
+    now = datetime.now(pytz.utc)
+    current = "free"
+    if state and (state["premium_expires_at"] is None or state["premium_expires_at"] > now):
+        current = state["premium"] or "free"
+
+    if TIER_RANK.get(current, 0) < TIER_RANK[tier]:
+        await db.set_user_premium_with_expiry(uid, tier, REWARD_DAYS)
+
+    try:
+        await bot.send_message(
+            uid,
+            f"🏆 Tabriklaymiz! {length} kun ketma-ket 1-o‘rinda bo‘ldingiz.\n"
+            f"{tier.upper()} tarif {REWARD_DAYS} kunga sovg‘a qilindi!",
+        )
+    except Exception as exc:  # noqa: BLE001
+        log.warning("sovg‘a xabari yuborilmadi (%s): %s", uid, exc)
+
+
+async def process_day(day: date, bot: Bot) -> None:
+    if await db.count_users() <= MIN_USERS:
+        return
+    uid = await db.get_top_learner()
+    if uid is None:
+        return
+
+    await db.save_leader_day(day, uid)
+    length, start = await _streak(day, uid)
+
+    for need, tier in TIERS:
+        if length < need:
+            continue
+        if not await db.award_exists(uid, start, tier):
+            await _grant(uid, tier, length, bot)
+            await db.save_award(uid, start, tier)
+        return
+
+
+async def run_daily(bot: Bot) -> None:
+    while True:
+        now = datetime.now(TZ)
+        target = now.replace(hour=0, minute=5, second=0, microsecond=0)
+        if target <= now:
+            target += timedelta(days=1)
+        await asyncio.sleep((target - now).total_seconds())
+        try:
+            yesterday = (datetime.now(TZ) - timedelta(days=1)).date()
+            await process_day(yesterday, bot)
+        except Exception:
+            log.exception("reyting sovg‘alari xatosi")
+main.py ga qo'shing
+python
+import leaderboard_rewards
+# polling boshlanishidan oldin, language_requests watcher yonida:
+asyncio.create_task(leaderboard_rewards.run_daily(bot))
+Qisqa tekshiruv ro'yxati
+Webapp'da Testlar sahifasida sliderning treki va tutqichi ko'rinishi kerak. Agar Telegram WebView eski CSS keshlasa, sahifani yangilang.
+Words sahifasida ⚙️ o'rniga ⋮ chiqishi va ko'rinish almashtirish oynasi ochilishi kerak.
+Statistikada Top 20 ro'yxati chiqadi. Foydalanuvchilar 100 dan kam bo'lsa, sovg'a qoidasi matni ko'rinmaydi.
+Bot restart bo'lgach leaderboard_days va leaderboard_awards jadvallari yaratiladi.
+Sovg'a qoidasini sinash uchun process_day ni test muhitida qo'lda chaqiring, masalan 5 ta ketma-ket kun uchun ma'lumot yarating.
+
+Savollar: reyting o'lchovi (yodlangan so'zlar) va sovg'a muddati (30 kun) sizga mos kelmasa ayting, o'zgartiraman.

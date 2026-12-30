@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaGo — Interactive Vocabulary Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #020617; /* slate-950 */
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* X-Axis Carousel transitions */
+    .x-card {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.4s ease,
+                  border-color 0.25s ease,
+                  box-shadow 0.3s ease;
+      will-change: transform, opacity;
+    }
+
+    /* Translation reveal animation inside X-Axis card */
+    .reveal-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.26s ease;
+    }
+    .reveal-panel.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .reveal-inner {
+      overflow: hidden;
+    }
+
+    /* 3D Flip Deck */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+    .flip-card-3d {
+      transition: transform 0.55s cubic-bezier(0.34, 1.15, 0.64, 1);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Swipe animations */
+    .swipe-card {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      touch-action: none;
+      will-change: transform, opacity;
+    }
+    .swipe-card.dragging {
+      transition: none !important;
+    }
+    .swipe-out-left {
+      transform: translateX(-145%) rotate(-18deg) !important;
+      opacity: 0 !important;
+    }
+    .swipe-out-right {
+      transform: translateX(145%) rotate(18deg) !important;
+      opacity: 0 !important;
+    }
+
+    /* Audio button pulse */
+    @keyframes audioPulse {
+      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.65); }
+      100% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+    }
+    .audio-pulse { animation: audioPulse 0.55s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+
+  <!-- ========================================================= -->
+  <!-- TOP NAVIGATION BAR                                        -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/25">
+          <i class="fa-solid fa-language text-white text-base"></i>
+        </div>
+        <div>
+          <div class="font-bold text-lg tracking-tight text-white leading-none">LinguaGo</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">A1 Vocabulary Studio</div>
+        </div>
+      </div>
+
+      <!-- Segmented View Switcher (Center) -->
+      <nav aria-label="Ko‘rinish rejimlari" class="order-3 lg:order-2 w-full lg:w-auto flex items-center justify-start lg:justify-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-2xl bg-slate-900 border border-slate-800">
+        <button id="nav-xaxis" onclick="switchView('xaxis')" class="view-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition shrink-0">
+          <i class="fa-solid fa-arrows-left-right"></i>
+          <span>X-Axis</span>
+        </button>
+        <button id="nav-flip" onclick="switchView('flip')" class="view-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition shrink-0">
+          <i class="fa-solid fa-rotate"></i>
+          <span>3D Flip</span>
+        </button>
+        <button id="nav-swipe" onclick="switchView('swipe')" class="view-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition shrink-0">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Swipe</span>
+        </button>
+        <button id="nav-units" onclick="switchView('units')" class="view-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition shrink-0">
+          <i class="fa-solid fa-cubes"></i>
+          <span>Units</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls: Ctrl+K Search & Progress Pill -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+        <button
+          onclick="openSearchModal()"
+          class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-medium transition"
+          title="Tezkor qidiruv (Ctrl+K)"
+        >
+          <i class="fa-solid fa-magnifying-glass text-blue-400"></i>
+          <span class="hidden sm:inline">Qidirish</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-[10px] text-slate-400 font-mono">Ctrl+K</kbd>
+        </button>
+
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+          <i class="fa-solid fa-circle-check text-emerald-400"></i>
+          <span id="globalProgressPill">0 / 16</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Unit Filter Banner (Shown when filtering by a unit) -->
+  <div id="unitFilterBanner" class="hidden bg-blue-500/10 border-b border-blue-500/20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-blue-200">
+        <i class="fa-solid fa-filter text-blue-400"></i>
+        <span>Mavzu filtri: <strong id="unitFilterName" class="text-white"></strong></span>
+        <span id="unitFilterCount" class="text-blue-300/80"></span>
+      </div>
+      <button onclick="clearUnitFilter()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition">
+        Barcha so‘zlarni ko‘rsatish
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN CONTENT AREA                                         -->
+  <!-- ========================================================= -->
+  <main class="flex-1 flex flex-col">
+
+    <!-- MODE 1: X-AXIS HORIZONTAL STREAM (DEFAULT) -->
+    <section id="view-xaxis" class="flex-1 flex flex-col">
+      <!-- Clickable Stage: clicking OUTSIDE the active card advances to next word -->
+      <div
+        id="xaxisStage"
+        onclick="handleXAxisStageClick(event)"
+        class="relative flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 cursor-pointer select-none overflow-hidden"
+      >
+        <!-- Subtle background radial glow -->
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.08)_0%,transparent_65%)]"></div>
+
+        <!-- Top counter pill -->
+        <div class="relative z-10 mb-6 flex items-center gap-3" onclick="event.stopPropagation()">
+          <span id="xaxisCounter" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300">1 / 16</span>
+          <span id="xaxisUnitBadge" class="px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-xs font-semibold text-blue-300">Salomlashish</span>
+        </div>
+
+        <!-- Horizontal Strip Container -->
+        <div class="relative w-full max-w-5xl h-[360px] sm:h-[380px] flex items-center justify-center">
+          <!-- Left Edge Prev Button -->
+          <button
+            type="button"
+            onclick="event.stopPropagation(); xAxisPrev();"
+            aria-label="Oldingi so‘z"
+            class="absolute left-0 sm:left-2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shadow-xl transition active:scale-95"
+          >
+            <i class="fa-solid fa-chevron-left text-sm"></i>
+          </button>
+
+          <!-- Previous Card (Left Ghost) -->
+          <div id="xaxisPrevCard" onclick="event.stopPropagation(); xAxisPrev();" class="x-card hidden sm:flex absolute w-[280px] md:w-[320px] min-h-[250px] rounded-2xl bg-slate-900/70 border border-slate-800 p-6 flex-col justify-between cursor-pointer opacity-40 hover:opacity-65 z-10" style="transform: translateX(-105%) scale(0.84);"></div>
+
+          <!-- Active Center Card -->
+          <div
+            id="xaxisActiveCard"
+            onclick="event.stopPropagation(); toggleXAxisReveal();"
+            class="x-card relative z-20 w-full max-w-[360px] sm:max-w-[440px] rounded-2xl bg-slate-900 border border-slate-700 hover:border-blue-500/60 shadow-2xl shadow-black/60 p-6 sm:p-8 flex flex-col justify-between cursor-pointer"
+          >
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Next Card (Right Ghost) -->
+          <div id="xaxisNextCard" onclick="event.stopPropagation(); xAxisNext();" class="x-card hidden sm:flex absolute w-[280px] md:w-[320px] min-h-[250px] rounded-2xl bg-slate-900/70 border border-slate-800 p-6 flex-col justify-between cursor-pointer opacity-40 hover:opacity-65 z-10" style="transform: translateX(105%) scale(0.84);"></div>
+
+          <!-- Right Edge Next Button -->
+          <button
+            type="button"
+            onclick="event.stopPropagation(); xAxisNext();"
+            aria-label="Keyingi so‘z"
+            class="absolute right-0 sm:right-2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shadow-xl transition active:scale-95"
+          >
+            <i class="fa-solid fa-chevron-right text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Bottom Action Buttons (stopPropagation so they don't advance) -->
+        <div class="relative z-20 mt-6 flex flex-wrap items-center justify-center gap-2.5" onclick="event.stopPropagation()">
+          <button id="xaxisBtnLearned" onclick="toggleCurrentStatus('learned')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95">
+            <i class="fa-solid fa-check"></i>
+            <span>O‘rgandim</span>
+          </button>
+          <button id="xaxisBtnSaved" onclick="toggleCurrentStatus('saved')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-amber-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95">
+            <i class="fa-solid fa-bookmark"></i>
+            <span>Saqlash</span>
+          </button>
+          <button id="xaxisBtnReview" onclick="toggleCurrentStatus('review')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-rose-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Qayta ko‘rish</span>
+          </button>
+        </div>
+
+        <!-- Helper Hint -->
+        <p class="relative z-10 mt-6 text-center text-xs text-slate-400">
+          Karta ichiga bosing <span class="text-blue-400">→ tarjima</span>
+          <span class="mx-2 text-slate-600">·</span>
+          Karta tashqarisiga bosing <span class="text-emerald-400">→ keyingi so‘z</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- MODE 2: 3D FLIP DECK -->
+    <section id="view-flip" class="hidden flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
+      <div class="w-full max-w-lg space-y-5">
+        <div class="flex items-center justify-between text-xs">
+          <span id="flipCounter" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 font-semibold text-slate-300">1 / 16</span>
+          <button
+            type="button"
+            onclick="toggleFlipTranslation()"
+            id="flipTransToggleBtn"
+            class="px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-blue-300 font-semibold flex items-center gap-1.5 transition"
+          >
+            <i class="fa-solid fa-eye"></i>
+            <span>Tarjimani ko‘rsatish</span>
+          </button>
+        </div>
+
+        <!-- 3D Flip Card Stack -->
+        <div class="relative perspective-1200 h-[330px] sm:h-[360px] w-full">
+          <!-- Back decorative stack cards -->
+          <div class="absolute inset-0 rounded-2xl bg-slate-900/50 border border-slate-800 translate-y-4 scale-[0.93] pointer-events-none"></div>
+          <div class="absolute inset-0 rounded-2xl bg-slate-900/80 border border-slate-800 translate-y-2 scale-[0.97] pointer-events-none"></div>
+
+          <div
+            id="flipCardInner"
+            onclick="advance3DFlip()"
+            class="flip-card-3d relative w-full h-full cursor-pointer"
+          >
+            <!-- Rendered by JS -->
+            <div id="flipCardFront" class="flip-face absolute inset-0 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-6 sm:p-8 flex flex-col justify-between"></div>
+            <div id="flipCardBack" class="flip-face absolute inset-0 rounded-2xl bg-slate-900 border border-blue-500/40 shadow-2xl p-6 sm:p-8 flex flex-col justify-between" style="transform: rotateY(180deg);"></div>
+          </div>
+        </div>
+
+        <!-- Controls outside flip trigger -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <button id="flipBtnLearned" onclick="toggleCurrentStatus('learned')" class="py-3 rounded-xl bg-slate-900 hover:bg-emerald-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-check"></i><span>O‘rgandim</span>
+          </button>
+          <button id="flipBtnSaved" onclick="toggleCurrentStatus('saved')" class="py-3 rounded-xl bg-slate-900 hover:bg-amber-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-bookmark"></i><span>Saqlash</span>
+          </button>
+          <button onclick="speakCurrentWord(this)" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition">
+            <i class="fa-solid fa-volume-high"></i><span>Audio</span>
+          </button>
+        </div>
+
+        <p class="text-center text-xs text-slate-400">
+          Kartani bosing → o‘ngga/chapga aylanib keyingi so‘zga o‘tadi
+        </p>
+      </div>
+    </section>
+
+    <!-- MODE 3: SWIPE (SMART QUEUE) -->
+    <section id="view-swipe" class="hidden flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
+      <div class="w-full max-w-lg space-y-5">
+        <!-- Smart review queue bar -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-slate-300 shrink-0">
+            <i class="fa-solid fa-rotate text-rose-400"></i>
+            <span class="font-semibold">Qayta ko‘rish:</span>
+          </div>
+          <div id="swipeQueuePills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-xs text-slate-500">Bo‘sh</span>
+          </div>
+        </div>
+
+        <!-- Draggable Card Stack -->
+        <div class="relative h-[340px] sm:h-[360px] w-full select-none">
+          <div class="absolute inset-0 rounded-2xl bg-slate-900/50 border border-slate-800 translate-y-4 scale-[0.93] pointer-events-none"></div>
+          <div class="absolute inset-0 rounded-2xl bg-slate-900/80 border border-slate-800 translate-y-2 scale-[0.97] pointer-events-none"></div>
+
+          <div id="swipeCard" class="swipe-card absolute inset-0 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-6 sm:p-8 flex flex-col justify-between cursor-grab active:cursor-grabbing">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Swipe Buttons -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="handleSwipeDecision('review')" class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-rose-500/15 border border-slate-800 hover:border-rose-500/50 text-rose-400 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Qayta ko‘rish</span>
+          </button>
+          <button onclick="handleSwipeDecision('learned')" class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-emerald-500/15 border border-slate-800 hover:border-emerald-500/50 text-emerald-400 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+            <i class="fa-solid fa-check"></i>
+            <span>Bilaman</span>
+          </button>
+        </div>
+
+        <p class="text-center text-xs text-slate-400">
+          Kartani chapga yoki o‘ngga suring · Yoki tugmalardan foydalaning
+        </p>
+      </div>
+    </section>
+
+    <!-- MODE 4: UNITS (MICRO-CLUSTERS) -->
+    <section id="view-units" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Mavzu bo‘limlari (Units)</h1>
+          <p class="text-sm text-slate-400 mt-1">So‘zlarni kichik guruhlarga bo‘lib o‘rganing. Istalgan bo‘limni bosing va X-Axis rejimida davom eting.</p>
+        </div>
+        <button onclick="clearUnitFilter(); switchView('xaxis');" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-200 transition shrink-0">
+          Barcha 16 so‘zni ochish
+        </button>
+      </div>
+
+      <div id="unitsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- CTRL+K QUICK SEARCH MODAL                                 -->
+  <!-- ========================================================= -->
+  <div id="searchModal" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-950/75 backdrop-blur-sm" onclick="closeSearchModal()">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-slate-800">
+        <i class="fa-solid fa-magnifying-glass text-blue-400"></i>
+        <input
+          id="searchInput"
+          type="text"
+          oninput="renderSearchResults()"
+          placeholder="Inglizcha, o‘zbekcha yoki mavzu bo‘yicha qidiring..."
+          class="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 outline-none"
+        />
+        <button onclick="closeSearchModal()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-[11px]">Esc</button>
+      </div>
+      <div id="searchResults" class="max-h-80 overflow-y-auto p-2 space-y-1">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="px-4 py-2 rounded-full bg-slate-900/95 border border-slate-700 text-xs font-medium text-white shadow-2xl flex items-center gap-2 backdrop-blur-md">
+      <i class="fa-solid fa-circle-info text-blue-400"></i>
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. VOCABULARY DATA (16 Rich A1 Words)
+    // =========================================================
+    const UNITS = [
+      { id: 'salomlashish', name: 'Salomlashish', icon: 'fa-hand-sparkles', color: 'blue', desc: 'Salomlashish, xayrlashish va muloyim iboralar' },
+      { id: 'kundalik', name: 'Kundalik muloqot', icon: 'fa-sun', color: 'emerald', desc: 'Har kuni ishlatiladigan asosiy so‘zlar' },
+      { id: 'sayohat', name: 'Sayohat va joylar', icon: 'fa-plane-departure', color: 'amber', desc: 'Uy, yo‘l va sayohat bilan bog‘liq so‘zlar' },
+      { id: 'ish', name: 'Ish va o‘qish', icon: 'fa-briefcase', color: 'rose', desc: 'Kitob, ish, vaqt va hissiyotlar' }
+    ];
+
+    const WORDS = [
+      { id: 'hello', en: 'hello', uz: 'salom', unit: 'salomlashish', pos: 'ibora', ipa: '/həˈloʊ/', exEn: 'Hello, how are you today?', exUz: 'Salom, bugun ahvolingiz qanday?' },
+      { id: 'hi', en: 'hi', uz: 'salom (qisqa)', unit: 'salomlashish', pos: 'ibora', ipa: '/haɪ/', exEn: 'Hi, John! Nice to meet you.', exUz: 'Salom, Jon! Tanishganimdan xursandman.' },
+      { id: 'goodbye', en: 'goodbye', uz: 'xayr', unit: 'salomlashish', pos: 'ibora', ipa: '/ɡʊdˈbaɪ/', exEn: 'Goodbye, see you tomorrow.', exUz: 'Xayr, ertaga ko‘rishguncha.' },
+      { id: 'bye', en: 'bye', uz: 'xayr (qisqa)', unit: 'salomlashish', pos: 'ibora', ipa: '/baɪ/', exEn: 'Bye, have a great day!', exUz: 'Xayr, kuningiz yaxshi o‘tsin!' },
+
+      { id: 'please', en: 'please', uz: 'iltimos', unit: 'kundalik', pos: 'ravish', ipa: '/pliːz/', exEn: 'Could you help me, please?', exUz: 'Iltimos, menga yordam bera olasizmi?' },
+      { id: 'thank_you', en: 'thank you', uz: 'rahmat', unit: 'kundalik', pos: 'ibora', ipa: '/θæŋk juː/', exEn: 'Thank you very much!', exUz: 'Katta rahmat!' },
+      { id: 'sorry', en: 'sorry', uz: 'kechirasiz', unit: 'kundalik', pos: 'sifat', ipa: '/ˈsɒri/', exEn: 'Sorry, I am a little late.', exUz: 'Kechirasiz, biroz kech qoldim.' },
+      { id: 'morning', en: 'morning', uz: 'ertalab / tong', unit: 'kundalik', pos: 'ot', ipa: '/ˈmɔːrnɪŋ/', exEn: 'Good morning, everyone!', exUz: 'Barchaga xayrli tong!' },
+
+      { id: 'water', en: 'water', uz: 'suv', unit: 'sayohat', pos: 'ot', ipa: '/ˈwɔːtər/', exEn: 'I drink clean water every day.', exUz: 'Men har kuni toza suv ichaman.' },
+      { id: 'friend', en: 'friend', uz: 'do‘st', unit: 'sayohat', pos: 'ot', ipa: '/frend/', exEn: 'She is my best friend.', exUz: 'U mening eng yaqin do‘stim.' },
+      { id: 'house', en: 'house', uz: 'uy', unit: 'sayohat', pos: 'ot', ipa: '/haʊs/', exEn: 'Their house is near the park.', exUz: 'Ularning uyi bog‘ga yaqin.' },
+      { id: 'travel', en: 'travel', uz: 'sayohat qilmoq', unit: 'sayohat', pos: 'fe’l', ipa: '/ˈtrævəl/', exEn: 'I love to travel to new cities.', exUz: 'Men yangi shaharlarga sayohat qilishni yaxshi ko‘raman.' },
+
+      { id: 'book', en: 'book', uz: 'kitob', unit: 'ish', pos: 'ot', ipa: '/bʊk/', exEn: 'This English book is very useful.', exUz: 'Bu ingliz tili kitobi juda foydali.' },
+      { id: 'work', en: 'work', uz: 'ish / ishlamoq', unit: 'ish', pos: 'ot / fe’l', ipa: '/wɜːrk/', exEn: 'I start work at 9 AM.', exUz: 'Men ishni soat 9 da boshlayman.' },
+      { id: 'time', en: 'time', uz: 'vaqt', unit: 'ish', pos: 'ot', ipa: '/taɪm/', exEn: 'What time is it right now?', exUz: 'Hozir soat necha?' },
+      { id: 'happy', en: 'happy', uz: 'baxtli / xursand', unit: 'ish', pos: 'sifat', ipa: '/ˈhæpi/', exEn: 'I am happy to learn English.', exUz: 'Ingliz tilini o‘rganayotganimdan xursandman.' }
+    ];
+
+    // =========================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================
+    const STORAGE_KEY = 'linguago_multiview_state_v1';
+
+    let state = {
+      view: 'xaxis',
+      unitFilter: null,
+      statuses: {
+        hello: 'learned',
+        hi: 'learned',
+        goodbye: 'saved',
+        travel: 'review'
+      }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && typeof saved === 'object') {
+        if (saved.view) state.view = saved.view;
+        if (saved.statuses) state.statuses = saved.statuses;
+      }
+    } catch (e) {}
+
+    let activeIndex = 0;
+    let xAxisRevealed = false;
+
+    // 3D Flip mode state
+    let flipRotation = 0;
+    let flipShowTranslation = false;
+    let flipNextDir = 1; // alternates +1 (right) and -1 (left)
+
+    // Swipe mode state
+    let swipeQueue = WORDS.map(w => w.id);
+    let swipeReviewList = [];
+    let swipeShowTrans = false;
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          view: state.view,
+          statuses: state.statuses
+        }));
+      } catch (e) {}
+    }
+
+    function getActiveList() {
+      if (!state.unitFilter) return WORDS;
+      return WORDS.filter(w => w.unit === state.unitFilter);
+    }
+
+    function getCurrentWord() {
+      const list = getActiveList();
+      if (activeIndex >= list.length) activeIndex = 0;
+      return list[activeIndex];
+    }
+
+    function getUnitName(unitId) {
+      const u = UNITS.find(item => item.id === unitId);
+      return u ? u.name : '';
+    }
+
+    function getStatus(id) {
+      return state.statuses[id] || null;
+    }
+
+    function toggleCurrentStatus(targetStatus) {
+      const w = getCurrentWord();
+      if (!w) return;
+      if (state.statuses[w.id] === targetStatus) {
+        delete state.statuses[w.id];
+        showToast(`"${w.en}" holati olib tashlandi`);
+      } else {
+        state.statuses[w.id] = targetStatus;
+        const labels = {
+          learned: 'O‘rganildi',
+          saved: 'Saqlandi',
+          review: 'Qayta ko‘rishga qo‘shildi'
+        };
+        showToast(`"${w.en}" — ${labels[targetStatus]}`);
+      }
+      persistState();
+      renderAll();
+    }
+
+    // =========================================================
+    // 3. VIEW SWITCHING & GLOBAL UI
+    // =========================================================
+    function switchView(view) {
+      state.view = view;
+      persistState();
+
+      ['xaxis', 'flip', 'swipe', 'units'].forEach(v => {
+        const sec = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`nav-${v}`);
+        if (v === view) {
+          sec.classList.remove('hidden');
+          btn.className = 'view-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition shrink-0 bg-blue-600 text-white shadow-lg shadow-blue-600/25';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'view-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition shrink-0 text-slate-400 hover:text-white';
+        }
+      });
+
+      renderAll();
+    }
+
+    function updateGlobalUI() {
+      const learnedCount = WORDS.filter(w => state.statuses[w.id] === 'learned').length;
+      document.getElementById('globalProgressPill').textContent = `${learnedCount} / ${WORDS.length}`;
+
+      const banner = document.getElementById('unitFilterBanner');
+      if (state.unitFilter) {
+        banner.classList.remove('hidden');
+        document.getElementById('unitFilterName').textContent = getUnitName(state.unitFilter);
+        document.getElementById('unitFilterCount').textContent = `(${getActiveList().length} ta so‘z)`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function setUnitFilter(unitId) {
+      state.unitFilter = unitId;
+      activeIndex = 0;
+      xAxisRevealed = false;
+      swipeQueue = getActiveList().map(w => w.id);
+      switchView('xaxis');
+    }
+
+    function clearUnitFilter() {
+      state.unitFilter = null;
+      activeIndex = 0;
+      xAxisRevealed = false;
+      swipeQueue = WORDS.map(w => w.id);
+      renderAll();
+    }
+
+    function renderAll() {
+      updateGlobalUI();
+      renderXAxis();
+      render3DFlip();
+      renderSwipe();
+      renderUnits();
+    }
+
+    // =========================================================
+    // 4. MODE 1: X-AXIS HORIZONTAL STREAM
+    // =========================================================
+    function handleXAxisStageClick(event) {
+      // Only advances when clicking outside the active card (which calls stopPropagation)
+      xAxisNext();
+    }
+
+    function toggleXAxisReveal() {
+      xAxisRevealed = !xAxisRevealed;
+      renderXAxis();
+    }
+
+    function xAxisNext() {
+      const list = getActiveList();
+      activeIndex = (activeIndex + 1) % list.length;
+      xAxisRevealed = false;
+      renderXAxis();
+    }
+
+    function xAxisPrev() {
+      const list = getActiveList();
+      activeIndex = (activeIndex - 1 + list.length) % list.length;
+      xAxisRevealed = false;
+      renderXAxis();
+    }
+
+    function renderStatusBadge(st) {
+      if (st === 'learned') {
+        return `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">O‘rganilgan</span>`;
+      }
+      if (st === 'saved') {
+        return `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-semibold">Saqlangan</span>`;
+      }
+      if (st === 'review') {
+        return `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-semibold">Qayta ko‘rish</span>`;
+      }
+      return '';
+    }
+
+    function renderXAxis() {
+      const list = getActiveList();
+      if (list.length === 0) return;
+
+      const cur = list[activeIndex];
+      const prev = list[(activeIndex - 1 + list.length) % list.length];
+      const next = list[(activeIndex + 1) % list.length];
+
+      document.getElementById('xaxisCounter').textContent = `${activeIndex + 1} / ${list.length}`;
+      document.getElementById('xaxisUnitBadge').textContent = getUnitName(cur.unit);
+
+      // Left ghost card
+      document.getElementById('xaxisPrevCard').innerHTML = `
+        <div class="text-xs text-slate-500">${getUnitName(prev.unit)}</div>
+        <div class="my-auto text-center">
+          <div class="text-3xl font-bold text-slate-300">${prev.en}</div>
+          <div class="text-xs text-slate-500 mt-1">${prev.pos}</div>
+        </div>
+        <div class="text-[11px] text-slate-500 text-center">← Oldingi</div>
+      `;
+
+      // Right ghost card
+      document.getElementById('xaxisNextCard').innerHTML = `
+        <div class="text-xs text-slate-500">${getUnitName(next.unit)}</div>
+        <div class="my-auto text-center">
+          <div class="text-3xl font-bold text-slate-300">${next.en}</div>
+          <div class="text-xs text-slate-500 mt-1">${next.pos}</div>
+        </div>
+        <div class="text-[11px] text-slate-500 text-center">Keyingi →</div>
+      `;
+
+      // Active center card
+      const st = getStatus(cur.id);
+      document.getElementById('xaxisActiveCard').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-medium">${cur.pos}</span>
+            ${renderStatusBadge(st)}
+          </div>
+          <button
+            type="button"
+            onclick="event.stopPropagation(); speakWord('${cur.en}', this);"
+            aria-label="Talaffuzni tinglash"
+            class="w-10 h-10 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-600/25 shrink-0 transition active:scale-95"
+          >
+            <i class="fa-solid fa-volume-high text-sm"></i>
+          </button>
+        </div>
+
+        <div class="text-center my-8">
+          <h2 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">${cur.en}</h2>
+          <p class="text-xs text-blue-400/90 mt-3 flex items-center justify-center gap-1.5">
+            <i class="fa-solid ${xAxisRevealed ? 'fa-eye-slash' : 'fa-hand-pointer'}"></i>
+            <span>${xAxisRevealed ? 'Tarjimani yashirish uchun bosing' : 'Tarjima va misolni ko‘rish uchun bosing'}</span>
+          </p>
+        </div>
+
+        <div class="reveal-panel ${xAxisRevealed ? 'open' : ''}">
+          <div class="reveal-inner">
+            <div class="pt-4 border-t border-slate-800 text-center space-y-2">
+              <div class="text-2xl sm:text-3xl font-bold text-emerald-400">${cur.uz}</div>
+              <div class="text-xs text-slate-400 font-mono">${cur.ipa}</div>
+              <div class="pt-2 space-y-0.5">
+                <p class="text-sm font-medium text-slate-200">${cur.exEn}</p>
+                <p class="text-xs text-slate-400">${cur.exUz}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Highlight action buttons
+      styleStatusButton('xaxisBtnLearned', st === 'learned', 'emerald');
+      styleStatusButton('xaxisBtnSaved', st === 'saved', 'amber');
+      styleStatusButton('xaxisBtnReview', st === 'review', 'rose');
+    }
+
+    function styleStatusButton(id, isActive, color) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const base = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95 border ';
+      if (isActive) {
+        const map = {
+          emerald: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300',
+          amber: 'bg-amber-500/20 border-amber-500/50 text-amber-300',
+          rose: 'bg-rose-500/20 border-rose-500/50 text-rose-300'
+        };
+        btn.className = base + map[color];
+      } else {
+        btn.className = base + 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300';
+      }
+    }
+
+    // =========================================================
+    // 5. MODE 2: 3D FLIP DECK
+    // =========================================================
+    function toggleFlipTranslation() {
+      flipShowTranslation = !flipShowTranslation;
+      render3DFlip();
+    }
+
+    function advance3DFlip() {
+      const list = getActiveList();
+      activeIndex = (activeIndex + 1) % list.length;
+      flipRotation += 180 * flipNextDir;
+      flipNextDir *= -1; // alternate right (+180) and left (-180)
+      flipShowTranslation = false;
+
+      document.getElementById('flipCardInner').style.transform = `rotateY(${flipRotation}deg)`;
+      render3DFlip();
+    }
+
+    function render3DFlip() {
+      const list = getActiveList();
+      const cur = list[activeIndex];
+      if (!cur) return;
+
+      document.getElementById('flipCounter').textContent = `${activeIndex + 1} / ${list.length}`;
+      const toggleBtn = document.getElementById('flipTransToggleBtn');
+      toggleBtn.innerHTML = `<i class="fa-solid ${flipShowTranslation ? 'fa-eye-slash' : 'fa-eye'}"></i><span>${flipShowTranslation ? 'Tarjimani yashirish' : 'Tarjimani ko‘rsatish'}</span>`;
+
+      const st = getStatus(cur.id);
+      const markup = `
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-semibold">${getUnitName(cur.unit)}</span>
+          ${renderStatusBadge(st)}
+        </div>
+        <div class="text-center my-auto space-y-3">
+          <h2 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">${cur.en}</h2>
+          <p class="text-xs text-slate-400 font-mono">${cur.ipa} · <span class="font-sans italic">${cur.pos}</span></p>
+          ${flipShowTranslation ? `
+            <div class="pt-3 border-t border-slate-800 space-y-1">
+              <div class="text-2xl font-bold text-emerald-400">${cur.uz}</div>
+              <p class="text-sm text-slate-200">${cur.exEn}</p>
+              <p class="text-xs text-slate-400">${cur.exUz}</p>
+            </div>
+          ` : `<p class="text-xs text-slate-500 pt-2">Tarjimani ko‘rish uchun yuqoridagi tugmani bosing</p>`}
+        </div>
+        <div class="text-center text-[11px] text-slate-500">Keyingi so‘z uchun kartani bosing ↻</div>
+      `;
+
+      const isEven = Math.abs(Math.round(flipRotation / 180)) % 2 === 0;
+      if (isEven) {
+        document.getElementById('flipCardFront').innerHTML = markup;
+      } else {
+        document.getElementById('flipCardBack').innerHTML = markup;
+      }
+
+      const fl = document.getElementById('flipBtnLearned');
+      const fs = document.getElementById('flipBtnSaved');
+      fl.className = st === 'learned'
+        ? 'py-3 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition'
+        : 'py-3 rounded-xl bg-slate-900 hover:bg-emerald-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition';
+      fs.className = st === 'saved'
+        ? 'py-3 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition'
+        : 'py-3 rounded-xl bg-slate-900 hover:bg-amber-500/15 border border-slate-800 text-slate-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition';
+    }
+
+    // =========================================================
+    // 6. MODE 3: SWIPE (TINDER-STYLE SMART QUEUE)
+    // =========================================================
+    function renderSwipe() {
+      const qPills = document.getElementById('swipeQueuePills');
+      if (swipeReviewList.length === 0) {
+        qPills.innerHTML = `<span class="text-xs text-slate-500">Bo‘sh</span>`;
+      } else {
+        qPills.innerHTML = swipeReviewList.map(id => {
+          const w = WORDS.find(item => item.id === id);
+          return `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-medium shrink-0">${w.en}</span>`;
+        }).join('');
+      }
+
+      if (swipeQueue.length === 0) swipeQueue = getActiveList().map(w => w.id);
+      const cur = WORDS.find(w => w.id === swipeQueue[0]) || WORDS[0];
+      const st = getStatus(cur.id);
+
+      const card = document.getElementById('swipeCard');
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-semibold">${getUnitName(cur.unit)}</span>
+            ${renderStatusBadge(st)}
+          </div>
+          <button
+            type="button"
+            onclick="event.stopPropagation(); speakWord('${cur.en}', this);"
+            class="w-10 h-10 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-lg transition active:scale-95"
+          >
+            <i class="fa-solid fa-volume-high text-sm"></i>
+          </button>
+        </div>
+
+        <div class="text-center my-auto space-y-2" onclick="swipeShowTrans = !swipeShowTrans; renderSwipe();">
+          <h2 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">${cur.en}</h2>
+          <p class="text-xs text-slate-400 font-mono">${cur.ipa} · <span class="font-sans italic">${cur.pos}</span></p>
+          ${swipeShowTrans ? `
+            <div class="pt-3 mt-2 border-t border-slate-800 space-y-1">
+              <div class="text-2xl font-bold text-emerald-400">${cur.uz}</div>
+              <p class="text-sm text-slate-200">${cur.exEn}</p>
+              <p class="text-xs text-slate-400">${cur.exUz}</p>
+            </div>
+          ` : `<p class="text-xs text-blue-400/90 pt-3">Tarjima uchun bosing</p>`}
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-800/70">
+          <span>← Qayta ko‘rish</span>
+          <span>Bilaman →</span>
+        </div>
+      `;
+    }
+
+    let swipeBusy = false;
+    function handleSwipeDecision(decision) {
+      if (swipeBusy) return;
+      swipeBusy = true;
+
+      const card = document.getElementById('swipeCard');
+      const curId = swipeQueue.shift();
+      const curWord = WORDS.find(w => w.id === curId);
+
+      if (decision === 'review') {
+        card.classList.add('swipe-out-left');
+        state.statuses[curId] = 'review';
+        if (!swipeReviewList.includes(curId)) swipeReviewList.unshift(curId);
+        // Re-queue 3 slots later
+        swipeQueue.splice(Math.min(3, swipeQueue.length), 0, curId);
+        showToast(`"${curWord.en}" 3 ta so‘zdan keyin qaytadi`);
+      } else {
+        card.classList.add('swipe-out-right');
+        state.statuses[curId] = 'learned';
+        swipeReviewList = swipeReviewList.filter(id => id !== curId);
+        swipeQueue.push(curId);
+        showToast(`"${curWord.en}" o‘rganildi!`);
+      }
+
+      persistState();
+      setTimeout(() => {
+        swipeShowTrans = false;
+        card.classList.remove('swipe-out-left', 'swipe-out-right');
+        card.style.transform = '';
+        renderAll();
+        swipeBusy = false;
+      }, 280);
+    }
+
+    // Touch / Mouse Drag for Swipe Card
+    (function setupSwipeDrag() {
+      const card = document.getElementById('swipeCard');
+      let startX = 0;
+      let currentX = 0;
+      let isDragging = false;
+
+      card.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        isDragging = true;
+        startX = e.clientX;
+        currentX = 0;
+        card.classList.add('dragging');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        currentX = e.clientX - startX;
+        card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.06}deg)`;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        card.classList.remove('dragging');
+        if (currentX > 90) {
+          handleSwipeDecision('learned');
+        } else if (currentX < -90) {
+          handleSwipeDecision('review');
+        } else {
+          card.style.transform = '';
+        }
+      });
+    })();
+
+    // =========================================================
+    // 7. MODE 4: UNITS (MICRO-CLUSTERS)
+    // =========================================================
+    function renderUnits() {
+      const grid = document.getElementById('unitsGrid');
+      const colorMap = {
+        blue: { icon: 'bg-blue-500/15 text-blue-400 border-blue-500/30', bar: 'bg-blue-500' },
+        emerald: { icon: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', bar: 'bg-emerald-500' },
+        amber: { icon: 'bg-amber-500/15 text-amber-400 border-amber-500/30', bar: 'bg-amber-500' },
+        rose: { icon: 'bg-rose-500/15 text-rose-400 border-rose-500/30', bar: 'bg-rose-500' }
+      };
+
+      grid.innerHTML = UNITS.map(u => {
+        const words = WORDS.filter(w => w.unit === u.id);
+        const learned = words.filter(w => state.statuses[w.id] === 'learned').length;
+        const pct = Math.round((learned / words.length) * 100);
+        const c = colorMap[u.color];
+
+        return `
+          <button
+            type="button"
+            onclick="setUnitFilter('${u.id}')"
+            class="text-left rounded-2xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-slate-600 p-5 flex flex-col gap-4 transition group"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl border ${c.icon} flex items-center justify-center text-lg">
+                  <i class="fa-solid ${u.icon}"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-white text-base">${u.name}</h3>
+                  <p class="text-xs text-slate-400">${words.length} ta so‘z · ${learned} o‘rganilgan</p>
+                </div>
+              </div>
+              <span class="text-sm font-bold text-slate-200">${pct}%</span>
+            </div>
+
+            <p class="text-xs text-slate-400">${u.desc}</p>
+
+            <div class="w-full h-2 rounded-full bg-slate-950 overflow-hidden">
+              <div class="h-full ${c.bar} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">${words.map(w => w.en).join(', ')}</span>
+              <span class="text-blue-400 font-semibold shrink-0 ml-2 group-hover:translate-x-0.5 transition">Boshlash →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 8. CTRL+K QUICK SEARCH MODAL
+    // =========================================================
+    function openSearchModal() {
+      document.getElementById('searchModal').classList.remove('hidden');
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      renderSearchResults();
+      setTimeout(() => input.focus(), 40);
+    }
+
+    function closeSearchModal() {
+      document.getElementById('searchModal').classList.add('hidden');
+    }
+
+    function renderSearchResults() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const box = document.getElementById('searchResults');
+
+      const results = WORDS.filter(w => {
+        if (!q) return true;
+        return w.en.toLowerCase().includes(q) ||
+          w.uz.toLowerCase().includes(q) ||
+          getUnitName(w.unit).toLowerCase().includes(q);
+      });
+
+      if (results.length === 0) {
+        box.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">So‘z topilmadi.</div>`;
+        return;
+      }
+
+      box.innerHTML = results.map(w => {
+        const st = getStatus(w.id);
+        return `
+          <button
+            type="button"
+            onclick="jumpToWordInXAxis('${w.id}')"
+            class="w-full px-3 py-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between gap-3 text-left transition"
+          >
+            <div>
+              <div class="text-sm font-semibold text-white">${w.en} <span class="text-slate-400 font-normal">— ${w.uz}</span></div>
+              <div class="text-[11px] text-slate-500">${getUnitName(w.unit)} · ${w.ipa}</div>
+            </div>
+            ${renderStatusBadge(st)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function jumpToWordInXAxis(wordId) {
+      state.unitFilter = null;
+      const idx = WORDS.findIndex(w => w.id === wordId);
+      activeIndex = idx >= 0 ? idx : 0;
+      xAxisRevealed = true;
+      closeSearchModal();
+      switchView('xaxis');
+    }
+
+    // =========================================================
+    // 9. AUDIO & KEYBOARD SHORTCUTS & TOAST
+    // =========================================================
+    function speakWord(text, btn = null) {
+      if (btn) {
+        btn.classList.remove('audio-pulse');
+        void btn.offsetWidth;
+        btn.classList.add('audio-pulse');
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      } else {
+        showToast('Brauzer audio talaffuzni qo‘llab-quvvatlamaydi');
+      }
+    }
+
+    function speakCurrentWord(btn) {
+      const cur = getCurrentWord();
+      if (cur) speakWord(cur.en, btn);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0', 'translate-y-3');
+      }, 2100);
+    }
+
+    // Global Keyboard Listeners
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSearchModal();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeSearchModal();
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      if (state.view === 'xaxis') {
+        if (e.key === 'ArrowRight') xAxisNext();
+        else if (e.key === 'ArrowLeft') xAxisPrev();
+        else if (e.key === ' ') { e.preventDefault(); toggleXAxisReveal(); }
+      } else if (state.view === 'swipe') {
+        if (e.key === 'ArrowRight') handleSwipeDecision('learned');
+        else if (e.key === 'ArrowLeft') handleSwipeDecision('review');
+      }
+    });
+
+    // Boot
+    switchView(state.view);
+  </script>
+</body>
+</html>

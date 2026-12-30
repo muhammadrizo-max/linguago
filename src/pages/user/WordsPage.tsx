@@ -2,17 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  Bookmark,
-  BookmarkCheck,
   BookOpen,
   Check,
-  ChevronLeft,
+  EllipsisVertical,
   FolderKanban,
   GraduationCap,
   Lock,
   RotateCcw,
   Search,
-  Settings,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
@@ -21,9 +18,12 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { CardSkeletonList, Skeleton } from '../../components/ui/Skeleton';
-import { PronounceButton } from '../../components/words/PronounceButton';
+import { FlipStage } from '../../components/words/FlipStage';
+import { SwipeStage } from '../../components/words/SwipeStage';
+import { UnitsGrid } from '../../components/words/UnitsGrid';
 import { WordCard } from '../../components/words/WordCard';
 import { WordsViewSheet } from '../../components/words/WordsViewSheet';
+import { XAxisStage } from '../../components/words/XAxisStage';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   useLevels,
@@ -63,7 +63,6 @@ export function WordsPage() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [advancingWordId, setAdvancingWordId] = useState<string | null>(null);
   const pendingScrollIndexRef = useRef<number | null>(null);
-  const touchStartX = useRef<number | null>(null);
 
   const profileQuery = useProfile();
   const levelsQuery = useLevels();
@@ -276,22 +275,6 @@ export function WordsPage() {
     }
   };
 
-  const handleTouchStart = (clientX: number) => {
-    touchStartX.current = clientX;
-  };
-
-  const handleTouchEndXAxis = (clientX: number, word: Word) => {
-    if (touchStartX.current === null) return;
-    const diff = clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(diff) < 50) return;
-    if (diff < 0) {
-      void markLearnedAndAdvanceCard(word);
-    } else {
-      goPrev();
-    }
-  };
-
   const safeIndex = Math.min(cardIndex, Math.max(0, words.length - 1));
   const activeWord = words[safeIndex];
   const deckCompleted =
@@ -318,7 +301,7 @@ export function WordsPage() {
               aria-label={t.words.viewButtonAria}
               onClick={() => setSheetOpen(true)}
             >
-              <Settings className="w-5 h-5" />
+              <EllipsisVertical className="w-5 h-5" />
             </Button>
           </div>
         }
@@ -477,44 +460,20 @@ export function WordsPage() {
             title={t.words.emptyUnits}
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {(unitsQuery.data ?? []).map((u) => {
-              const pct =
-                u.total > 0 ? Math.min(100, Math.round((u.learned / u.total) * 100)) : 0;
-              return (
-                <Card key={u.unit} className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-base font-bold text-tg-text break-words">
-                      {u.unit}
-                    </h3>
-                    <span className="text-xs font-mono text-tg-hint tabular-nums shrink-0">
-                      {u.learned}/{u.total}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-tg-secondary overflow-hidden">
-                    <div
-                      className="h-full bg-accent-success transition-[width] duration-200"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    fullWidth
-                    onClick={() => {
-                      hapticImpact('light');
-                      setSelectedUnit(u.unit);
-                      setCardIndex(0);
-                      setIsFlipped(false);
-                      pendingScrollIndexRef.current = null;
-                    }}
-                  >
-                    {t.words.startUnit}
-                  </Button>
-                </Card>
-              );
-            })}
-          </div>
+          <UnitsGrid
+            units={unitsQuery.data ?? []}
+            onOpen={(unit) => {
+              hapticImpact('light');
+              setSelectedUnit(unit);
+              setCardIndex(0);
+              setIsFlipped(false);
+              pendingScrollIndexRef.current = null;
+            }}
+            onShowAll={() => {
+              setWordsView('xaxis');
+              setSelectedUnit(null);
+            }}
+          />
         )
       ) : null}
 
@@ -583,267 +542,66 @@ export function WordsPage() {
             }
           />
         ) : activeWord ? (
-          <div className="max-w-lg mx-auto w-full flex flex-col gap-4">
-            <div className="flex items-center justify-between text-xs text-tg-hint tabular-nums px-1">
-              <span>{activeLevelCode}</span>
-              <span>
-                {safeIndex + 1} / {Math.max(totalCount, words.length)}
-              </span>
-            </div>
-
+          <div
+            className={`${
+              effectiveStudyMode === 'xaxis' ? 'max-w-5xl' : 'max-w-lg'
+            } mx-auto w-full flex flex-col gap-4`}
+          >
             {/* X-AXIS MODE */}
             {effectiveStudyMode === 'xaxis' ? (
-              <div
-                onTouchStart={(e) => {
-                  const first = e.touches[0];
-                  if (first) handleTouchStart(first.clientX);
+              <XAxisStage
+                word={activeWord}
+                prev={words[safeIndex - 1]}
+                next={words[safeIndex + 1]}
+                index={safeIndex}
+                total={Math.max(totalCount, words.length)}
+                unitName={inUnitDetail ? selectedUnit ?? undefined : undefined}
+                revealed={isFlipped}
+                saved={Boolean(activeWord.saved)}
+                busy={advancingWordId === activeWord.id}
+                onToggleReveal={() => {
+                  hapticImpact('light');
+                  setIsFlipped((v) => !v);
                 }}
-                onTouchEnd={(e) => {
-                  const first = e.changedTouches[0];
-                  if (first) handleTouchEndXAxis(first.clientX, activeWord);
-                }}
-                className="flex flex-col gap-3"
-              >
-                <WordCard
-                  word={activeWord}
-                  onToggleSaved={handleToggleSaved}
-                  onNext={(w) => void markLearnedAndAdvanceCard(w)}
-                  pending={
-                    toggleWordState.isPending &&
-                    toggleWordState.variables?.wordId === activeWord.id &&
-                    toggleWordState.variables?.patch.saved !== undefined
-                  }
-                  nextPending={advancingWordId === activeWord.id}
-                />
-                <div className="flex items-center gap-2.5">
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    disabled={safeIndex === 0}
-                    onClick={goPrev}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span>{t.words.prevCard}</span>
-                  </Button>
-                </div>
-              </div>
+                onPrev={goPrev}
+                onSkip={goNextWithoutMarking}
+                onLearned={() => void markLearnedAndAdvanceCard(activeWord)}
+                onToggleSaved={() => handleToggleSaved(activeWord)}
+              />
             ) : null}
 
             {/* 3D FLIP MODE */}
             {effectiveStudyMode === 'flip' ? (
-              <div className="flex flex-col gap-3">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    hapticImpact('light');
-                    setIsFlipped((v) => !v);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setIsFlipped((v) => !v);
-                    }
-                  }}
-                  className="perspective-1000 w-full cursor-pointer"
-                >
-                  <div
-                    className={`relative min-h-[240px] w-full preserve-3d transition-transform duration-500 ${
-                      isFlipped ? 'rotate-y-180' : ''
-                    }`}
-                  >
-                    {/* FRONT */}
-                    <Card className="absolute inset-0 backface-hidden p-6 flex flex-col items-center justify-center text-center gap-2">
-                      <PronounceButton
-                        word={activeWord.word}
-                        className="absolute top-3 right-3"
-                      />
-                      <h2 className="text-3xl font-bold text-tg-text break-words">
-                        {activeWord.word}
-                      </h2>
-                      {activeWord.transcription ? (
-                        <p className="text-sm font-mono text-tg-hint">
-                          {activeWord.transcription}
-                        </p>
-                      ) : null}
-                      {activeWord.part_of_speech ? (
-                        <p className="text-xs text-tg-hint">{activeWord.part_of_speech}</p>
-                      ) : null}
-                      <p className="text-xs text-tg-hint mt-4">{t.words.tapToFlip}</p>
-                    </Card>
-
-                    {/* BACK */}
-                    <Card className="absolute inset-0 backface-hidden rotate-y-180 p-6 flex flex-col items-center justify-center text-center gap-3">
-                      <p className="text-2xl font-bold text-accent-success break-words">
-                        {activeWord.translation_uz}
-                      </p>
-                      {activeWord.example ? (
-                        <div className="rounded-xl bg-tg-secondary px-3.5 py-2.5 w-full flex flex-col gap-1">
-                          <p className="text-sm text-tg-text leading-relaxed">
-                            {activeWord.example}
-                          </p>
-                          {activeWord.example_translation_uz ? (
-                            <p className="text-xs text-tg-hint leading-relaxed">
-                              {activeWord.example_translation_uz}
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : null}
-                      <p className="text-xs text-tg-hint mt-2">{t.words.tapToFlipBack}</p>
-                    </Card>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={
-                      toggleWordState.isPending &&
-                      toggleWordState.variables?.wordId === activeWord.id &&
-                      toggleWordState.variables?.patch.saved !== undefined
-                    }
-                    onClick={() => handleToggleSaved(activeWord)}
-                    className={`flex-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition disabled:opacity-60 ${
-                      activeWord.saved
-                        ? 'bg-accent-primary/15 border-accent-primary/40 text-accent-primary'
-                        : 'bg-tg-surface border-tg-border text-tg-text'
-                    }`}
-                  >
-                    {activeWord.saved ? (
-                      <BookmarkCheck className="w-4 h-4" />
-                    ) : (
-                      <Bookmark className="w-4 h-4" />
-                    )}
-                    <span>{activeWord.saved ? t.words.savedWord : t.words.saveWord}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    disabled={safeIndex === 0}
-                    onClick={goPrev}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span>{t.words.prevCard}</span>
-                  </Button>
-                  <Button
-                    variant="primary"
-                    fullWidth
-                    disabled={advancingWordId === activeWord.id}
-                    onClick={() => void markLearnedAndAdvanceCard(activeWord)}
-                  >
-                    <span>
-                      {advancingWordId === activeWord.id
-                        ? t.loading
-                        : t.words.nextButton}
-                    </span>
-                  </Button>
-                </div>
-              </div>
+              <FlipStage
+                word={activeWord}
+                index={safeIndex}
+                total={Math.max(totalCount, words.length)}
+                flipped={isFlipped}
+                saved={Boolean(activeWord.saved)}
+                busy={advancingWordId === activeWord.id}
+                onFlip={() => {
+                  hapticImpact('light');
+                  setIsFlipped((v) => !v);
+                }}
+                onPrev={goPrev}
+                onLearned={() => void markLearnedAndAdvanceCard(activeWord)}
+                onToggleSaved={() => handleToggleSaved(activeWord)}
+              />
             ) : null}
 
             {/* SWIPE MODE */}
             {effectiveStudyMode === 'swipe' ? (
-              <div
-                onTouchStart={(e) => {
-                  const first = e.touches[0];
-                  if (first) handleTouchStart(first.clientX);
-                }}
-                onTouchEnd={(e) => {
-                  if (touchStartX.current === null) return;
-                  const first = e.changedTouches[0];
-                  if (!first) return;
-                  const diff = first.clientX - touchStartX.current;
-                  touchStartX.current = null;
-                  if (Math.abs(diff) < 60) return;
-                  if (diff > 0) {
-                    void markLearnedAndAdvanceCard(activeWord);
-                  } else {
-                    goNextWithoutMarking();
-                  }
-                }}
-                className="flex flex-col gap-3"
-              >
-                <Card className="p-6 flex flex-col gap-3 min-h-[220px] justify-center">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="text-2xl font-bold text-tg-text break-words">
-                        {activeWord.word}
-                      </h2>
-                      {activeWord.transcription ? (
-                        <p className="text-sm font-mono text-tg-hint mt-0.5">
-                          {activeWord.transcription}
-                        </p>
-                      ) : null}
-                    </div>
-                    <PronounceButton word={activeWord.word} />
-                  </div>
-                  <p className="text-lg font-semibold text-accent-success">
-                    {activeWord.translation_uz}
-                  </p>
-                  {activeWord.example ? (
-                    <div className="rounded-xl bg-tg-secondary px-3 py-2.5 flex flex-col gap-1">
-                      <p className="text-sm text-tg-text leading-relaxed">
-                        {activeWord.example}
-                      </p>
-                      {activeWord.example_translation_uz ? (
-                        <p className="text-xs text-tg-hint leading-relaxed">
-                          {activeWord.example_translation_uz}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </Card>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={
-                      toggleWordState.isPending &&
-                      toggleWordState.variables?.wordId === activeWord.id &&
-                      toggleWordState.variables?.patch.saved !== undefined
-                    }
-                    onClick={() => handleToggleSaved(activeWord)}
-                    className={`flex-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition disabled:opacity-60 ${
-                      activeWord.saved
-                        ? 'bg-accent-primary/15 border-accent-primary/40 text-accent-primary'
-                        : 'bg-tg-surface border-tg-border text-tg-text'
-                    }`}
-                  >
-                    {activeWord.saved ? (
-                      <BookmarkCheck className="w-4 h-4" />
-                    ) : (
-                      <Bookmark className="w-4 h-4" />
-                    )}
-                    <span>{activeWord.saved ? t.words.savedWord : t.words.saveWord}</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    onClick={goNextWithoutMarking}
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>{t.words.reviewAgain}</span>
-                  </Button>
-                  <Button
-                    variant="primary"
-                    fullWidth
-                    disabled={advancingWordId === activeWord.id}
-                    onClick={() => void markLearnedAndAdvanceCard(activeWord)}
-                  >
-                    <span>
-                      {advancingWordId === activeWord.id
-                        ? t.loading
-                        : t.words.nextShort}
-                    </span>
-                  </Button>
-                </div>
-              </div>
+              <SwipeStage
+                key={activeWord.id}
+                word={activeWord}
+                index={safeIndex}
+                total={Math.max(totalCount, words.length)}
+                onDecision={(d) =>
+                  d === 'learned'
+                    ? void markLearnedAndAdvanceCard(activeWord)
+                    : goNextWithoutMarking()
+                }
+              />
             ) : null}
           </div>
         ) : null

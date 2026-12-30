@@ -7,6 +7,14 @@ interface WeeklyBarChartProps {
   emptyLabel: string;
 }
 
+function formatDayLabel(day: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day.trim());
+  if (match && match[2] && match[3]) {
+    return `${match[3]}.${match[2]}`;
+  }
+  return day.length > 6 ? day.slice(0, 6) : day;
+}
+
 export function WeeklyBarChart({
   data,
   correctLabel,
@@ -26,7 +34,7 @@ export function WeeklyBarChart({
 
   const chartHeight = 148;
   const barAreaHeight = 112;
-  const colWidth = 44;
+  const colWidth = 46;
   const chartWidth = Math.max(280, data.length * colWidth);
   const gap = chartWidth / data.length;
   const barWidth = Math.min(20, gap * 0.48);
@@ -94,10 +102,10 @@ export function WeeklyBarChart({
                   y={chartHeight - 6}
                   textAnchor="middle"
                   fill="var(--tg-hint)"
-                  fontSize="11"
+                  fontSize="10"
                   fontWeight="500"
                 >
-                  {point.day}
+                  {formatDayLabel(point.day)}
                 </text>
                 {totalVal > 0 ? (
                   <title>

@@ -104,6 +104,11 @@ export const uz = {
     restartDeck: 'Boshidan boshlash',
     fallbackLanguageBanner:
       "Bu til uchun so'zlar hali qo'shilmagan, ingliz tilida ko'rsatilmoqda",
+    learnedBtn: "O'rgandim",
+    reviewBtn: 'Qayta ko‘rish',
+    xaxisHint: 'Karta ichiga bosing → tarjima · Chetiga bosing → keyingi so‘z',
+    swipeHint: 'Kartani o‘ngga suring — bildim, chapga — qayta ko‘rish',
+    showAllWords: 'Barcha so‘zlarni ko‘rsatish',
   },
 
   profile: {
@@ -172,6 +177,12 @@ export const uz = {
     balanceTitle: 'Javoblar balansi',
     correctAnswers: "To'g'ri javoblar",
     wrongAnswers: 'Xato javoblar',
+    leaderboardTitle: 'Top 20',
+    leaderboardSub: 'Yodlangan so‘zlar',
+    leaderboardEmpty: 'Hali reyting yo‘q',
+    leaderboardYou: '(siz)',
+    leaderboardRewardsRule:
+      '🏆 1-o‘rinda: 5 kun → Basic · 9 kun → Intermediate · 12 kun → IELTS',
   },
 
   ielts: {

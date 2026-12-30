@@ -86,6 +86,7 @@ export const API_ENDPOINTS = {
   // Status
   ME_STATS: '/me/stats',
   ME_STATS_WEEKLY: '/me/stats/weekly',
+  ME_LEADERBOARD: '/me/leaderboard',
 
   // IELTS
   IELTS_SECTIONS: '/ielts/sections',

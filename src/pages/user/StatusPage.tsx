@@ -1,6 +1,7 @@
 import { Flame } from 'lucide-react';
 import { BalanceBar } from '../../components/charts/BalanceBar';
 import { WeeklyBarChart } from '../../components/charts/WeeklyBarChart';
+import { LeaderboardCard } from '../../components/stats/LeaderboardCard';
 import { Card } from '../../components/ui/Card';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -122,6 +123,8 @@ export function StatusPage() {
           />
         </Card>
       </div>
+
+      <LeaderboardCard />
     </div>
   );
 }

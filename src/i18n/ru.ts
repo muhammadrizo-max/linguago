@@ -106,6 +106,11 @@ export const ru: Translations = {
     restartDeck: 'Начать сначала',
     fallbackLanguageBanner:
       'Слова для этого языка ещё не добавлены, показано на английском',
+    learnedBtn: 'Выучил',
+    reviewBtn: 'Повторить',
+    xaxisHint: 'Нажмите на карточку → перевод · Нажмите снаружи → следующее слово',
+    swipeHint: 'Свайп вправо — выучил, влево — повторить',
+    showAllWords: 'Показать все слова',
   },
 
   profile: {
@@ -174,6 +179,12 @@ export const ru: Translations = {
     balanceTitle: 'Баланс ответов',
     correctAnswers: 'Правильные',
     wrongAnswers: 'Ошибочные',
+    leaderboardTitle: 'Top 20',
+    leaderboardSub: 'Выученные слова',
+    leaderboardEmpty: 'Рейтинг пока пуст',
+    leaderboardYou: '(вы)',
+    leaderboardRewardsRule:
+      '🏆 1-е место: 5 дней → Basic · 9 дней → Intermediate · 12 дней → IELTS',
   },
 
   ielts: {
